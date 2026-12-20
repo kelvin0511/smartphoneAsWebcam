@@ -29,7 +29,10 @@ class VirtualCameraOutput:
         self._cam: Any = None
         self.frames_sent: int = 0
         self.error_message: str | None = None
+        self.error_code: str | None = None
+        self.error_detail: str | None = None
         self.warning_message: str | None = None
+        self.warning_code: str | None = None
         self.device_name: str = "Mock Virtual Camera" if mock else "Uninitialized"
 
     def open(self) -> None:
@@ -37,7 +40,10 @@ class VirtualCameraOutput:
         if self.mock:
             self.device_name = "Mock Virtual Camera (Headless)"
             self.error_message = None
+            self.error_code = None
+            self.error_detail = None
             self.warning_message = None
+            self.warning_code = None
             logger.info("Opened %s (%dx%d @ %dfps)", self.device_name, self.width, self.height, self.fps)
             return
 
@@ -66,13 +72,17 @@ class VirtualCameraOutput:
 
             self.device_name = getattr(self._cam, "device", "Virtual Camera")
             self.error_message = None
+            self.error_code = None
+            self.error_detail = None
             if "OBS" in self.device_name and not self.backend:
+                self.warning_code = "obs_unitycapture_hint"
                 self.warning_message = (
                     "Using 'OBS Virtual Camera'. To add your phone as a new webcam source "
                     "inside OBS Studio, install UnityCapture (https://github.com/schellingb/UnityCapture)."
                 )
                 logger.warning(self.warning_message)
             else:
+                self.warning_code = None
                 self.warning_message = None
             logger.info(
                 "Opened virtual camera '%s' (%dx%d @ %dfps)",
@@ -84,6 +94,8 @@ class VirtualCameraOutput:
         except Exception as exc:
             self._cam = None
             self.device_name = "Unavailable"
+            self.error_code = "open_failed"
+            self.error_detail = str(exc)
             self.error_message = (
                 f"Could not open virtual camera ({exc}). "
                 "On Windows, install UnityCapture (recommended for OBS input) or OBS Studio."

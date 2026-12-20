@@ -12,30 +12,83 @@
       <div class="brand">
         <div class="logo-dot"></div>
         <h1>PhoneCam</h1>
-        <span class="badge" data-i18n="badge">LAN Wireless Webcam</span>
+        <span class="badge" data-i18n="badge">Wi-Fi &amp; USB Smartphone Webcam</span>
       </div>
       <div class="header-actions">
         <button id="lang-toggle-btn" class="lang-btn" type="button">繁體中文</button>
-        <div id="connection-pill" class="pill pill-idle">Waiting for phone...</div>
+        <div id="connection-pill" class="pill pill-idle" role="status" aria-live="polite">Waiting for phone...</div>
       </div>
     </header>
 
     <main class="grid">
       <section class="card qr-card">
         <h2 data-i18n="step1Title">1. Connect Your Phone</h2>
-        <p class="muted" data-i18n="step1Desc">Scan this QR code with your iPhone or Android camera on the same Wi-Fi network.</p>
-        <div id="qr-container" class="qr-box">Loading QR...</div>
-        <div class="url-row">
-          <input id="phone-url" type="text" readonly value="" />
-          <button id="copy-url-btn" class="btn" data-i18n="copy">Copy</button>
-        </div>
-        <div class="pin-box">
-          <span class="muted" data-i18n="pinLabel">Manual Pairing PIN:</span>
-          <strong id="pairing-pin">------</strong>
-        </div>
-        <div class="hint-box" id="https-hint">
-          <strong>First-time HTTPS notice:</strong> Because this runs 100% locally without internet, tap
-          <em>"Advanced → Proceed"</em> (Android Chrome) or <em>"Show Details → Visit this website"</em> (iPhone Safari).
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" aria-label="Connection method" id="conn-tablist">
+            <button type="button" role="tab" id="tab-wifi" class="tab-btn" aria-selected="true" tabindex="0" data-i18n="tabWifi">Wi-Fi / LAN</button>
+            <button type="button" role="tab" id="tab-usb" class="tab-btn" aria-selected="false" tabindex="-1" data-i18n="tabUsb">USB Cable</button>
+          </div>
+
+          <div role="tabpanel" id="panel-wifi" aria-labelledby="tab-wifi" class="tabpanel">
+            <div class="tabpanel-inner">
+              <p class="muted" data-i18n="step1Desc">Scan this QR code with your iPhone or Android camera on the same Wi-Fi network.</p>
+
+              <div id="iface-row" class="iface-row hidden">
+                <label for="iface-select" class="field-label" data-i18n="ifaceLabel">Network Interface</label>
+                <select id="iface-select" class="select-input"></select>
+              </div>
+
+              <div id="qr-container" class="qr-box">Loading QR...</div>
+              <div class="url-row">
+                <input id="phone-url" type="text" readonly value="" aria-label="Phone pairing URL" />
+                <button id="copy-url-btn" class="btn" type="button" data-i18n="copy">Copy</button>
+              </div>
+              <div class="pin-box">
+                <span class="muted" data-i18n="pinLabel">Manual Pairing PIN:</span>
+                <strong id="pairing-pin">------</strong>
+              </div>
+              <div class="hint-box" id="https-hint">
+                <strong>First-time HTTPS notice:</strong> Because this runs 100% locally without internet, tap
+                <em>"Advanced → Proceed"</em> (Android Chrome) or <em>"Show Details → Visit this website"</em> (iPhone Safari).
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-usb" aria-labelledby="tab-usb" class="tabpanel" hidden="until-found">
+            <div class="tabpanel-inner">
+              <p class="muted" data-i18n="usbIntro">Connect directly with a USB cable for lower latency and no Wi-Fi required.</p>
+
+              <div class="usb-block">
+                <div class="usb-block-head">
+                  <strong data-i18n="usbAndroidTitle">Android (ADB USB Forwarding)</strong>
+                  <span id="adb-status-pill" class="mini-pill" data-i18n="adbChecking">Checking...</span>
+                </div>
+                <p class="muted small" data-i18n="usbAndroidDesc">Enable USB debugging on your Android phone, connect via USB, then click Enable USB Reverse (or run the command below) and open the URL in Chrome.</p>
+                <div class="url-row">
+                  <input id="adb-cmd-input" type="text" readonly value="adb reverse tcp:8443 tcp:8443" aria-label="ADB reverse command" />
+                  <button id="copy-adb-btn" class="btn btn-secondary" type="button" data-i18n="copy">Copy</button>
+                </div>
+                <div class="usb-actions">
+                  <button id="adb-enable-btn" class="btn" type="button" data-i18n="adbEnableBtn">Enable USB Reverse</button>
+                  <button id="usb-refresh-btn" class="btn btn-secondary" type="button" data-i18n="refresh">Refresh</button>
+                </div>
+                <p id="adb-feedback" class="usb-feedback hidden" role="status" aria-live="polite"></p>
+              </div>
+
+              <div id="usb-qr-container" class="qr-box qr-box-sm">Loading QR...</div>
+              <div class="url-row">
+                <input id="usb-phone-url" type="text" readonly value="" aria-label="USB localhost pairing URL" />
+                <button id="copy-usb-url-btn" class="btn" type="button" data-i18n="copy">Copy</button>
+              </div>
+
+              <div class="usb-block">
+                <strong data-i18n="usbTetherTitle">iPhone / Android (USB Tethering)</strong>
+                <p class="muted small" data-i18n="usbTetherDesc">Turn on USB Hotspot (iPhone: Personal Hotspot via USB) or USB Tethering (Android). Then pick the detected USB network interface below or in the Wi-Fi / LAN tab.</p>
+                <div id="usb-iface-list" class="usb-iface-list"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -66,7 +119,7 @@
           </div>
           <div class="stat-item">
             <span class="stat-label" data-i18n="statTransform">Transform</span>
-            <span id="stat-transform" class="stat-value">0°</span>
+            <span id="stat-transform" class="stat-value">90°</span>
           </div>
         </div>
 
@@ -77,6 +130,58 @@
             Microsoft Teams, Discord, Google Meet, or OBS Studio.
           </p>
         </div>
+      </section>
+
+      <section class="card control-card">
+        <div class="control-header">
+          <div>
+            <h2 data-i18n="step3Title">3. Remote Camera Controls</h2>
+            <p class="muted small" data-i18n="controlDesc">Control your phone camera directly from this webpage. Changes sync immediately with the phone.</p>
+          </div>
+          <span id="control-status" class="mini-pill" data-i18n="controlOffline">Transform ready • Phone offline</span>
+        </div>
+
+        <div class="controls-grid">
+          <div class="ctrl-group">
+            <span class="field-label" data-i18n="ctrlCamera">Camera Lens</span>
+            <div class="ctrl-inline">
+              <button id="ctrl-flip-btn" class="btn btn-secondary" type="button" disabled>Back Cam ⇄</button>
+              <select id="ctrl-camera-select" class="select-input" aria-label="Select camera lens" disabled>
+                <option value="">Auto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label for="ctrl-quality-select" class="field-label" data-i18n="ctrlQuality">Resolution &amp; FPS</label>
+            <select id="ctrl-quality-select" class="select-input" disabled>
+              <option value="1280x720x30">720p • 30fps</option>
+              <option value="1280x720x60">720p • 60fps</option>
+              <option value="1920x1080x30">1080p • 30fps</option>
+              <option value="1920x1080x60">1080p • 60fps</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="field-label" data-i18n="ctrlRotate">Rotation</span>
+            <div class="seg-group" role="group" aria-label="Rotation angle" id="ctrl-rotate-group">
+              <button type="button" class="seg-btn" data-rot="0">0°</button>
+              <button type="button" class="seg-btn active" data-rot="90">90°</button>
+              <button type="button" class="seg-btn" data-rot="180">180°</button>
+              <button type="button" class="seg-btn" data-rot="270">270°</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="field-label" data-i18n="ctrlQuick">Quick Actions</span>
+            <div class="ctrl-inline">
+              <button id="ctrl-mirror-btn" class="btn btn-secondary" type="button" aria-pressed="false">Mirror: Off</button>
+              <button id="ctrl-pause-btn" class="btn btn-secondary" type="button" aria-pressed="false">Pause</button>
+              <button id="ctrl-dim-btn" class="btn btn-secondary" type="button" aria-pressed="false" disabled>Dim Screen</button>
+            </div>
+          </div>
+        </div>
+        <p id="control-toast" class="usb-feedback hidden" role="status" aria-live="polite"></p>
       </section>
     </main>
   </div>

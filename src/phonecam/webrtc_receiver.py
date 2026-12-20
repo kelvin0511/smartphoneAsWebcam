@@ -6,7 +6,7 @@ import asyncio
 import io
 import logging
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
 import av
@@ -34,6 +34,13 @@ class StreamStats:
     rotation: int = 90
     bitrate_kbps: float = 0.0
     rtt_ms: float = 0.0
+    facing_mode: str = "environment"
+    camera_id: str = ""
+    camera_label: str = ""
+    camera_count: int = 0
+    quality: str = "1280x720x30"
+    dimmed: bool = False
+    cameras: list[dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -170,6 +177,60 @@ class WebRTCReceiver:
         """Store client-reported outbound bitrate and RTT."""
         self.stats.bitrate_kbps = round(float(bitrate_kbps), 1)
         self.stats.rtt_ms = round(float(rtt_ms), 1)
+        self._emit_stats()
+
+    def update_phone_state(
+        self,
+        *,
+        facing_mode: str | None = None,
+        camera_id: str | None = None,
+        camera_label: str | None = None,
+        quality: str | None = None,
+        dimmed: bool | None = None,
+        cameras: list[dict[str, Any]] | None = None,
+        rotation: int | None = None,
+        mirror: bool | None = None,
+        paused: bool | None = None,
+    ) -> None:
+        """Sync camera and UI control state reported by the connected phone."""
+        if facing_mode in ("user", "environment"):
+            self.stats.facing_mode = facing_mode
+        if camera_id is not None:
+            self.stats.camera_id = str(camera_id)
+        if camera_label is not None:
+            self.stats.camera_label = str(camera_label)
+        if quality is not None:
+            self.stats.quality = str(quality)
+        if dimmed is not None:
+            self.stats.dimmed = bool(dimmed)
+        if cameras is not None:
+            sanitized: list[dict[str, str]] = []
+            for cam in cameras:
+                if not isinstance(cam, dict):
+                    continue
+                cam_id = str(cam.get("id", "")).strip()
+                if not cam_id:
+                    continue
+                sanitized.append(
+                    {
+                        "id": cam_id,
+                        "label": str(cam.get("label", "")),
+                        "facingMode": str(cam.get("facingMode", "")),
+                    }
+                )
+            self.stats.cameras = sanitized
+            self.stats.camera_count = len(sanitized)
+        if rotation is not None:
+            self.transform.rotation = int(rotation) % 360
+            self.stats.rotation = self.transform.rotation
+        if mirror is not None:
+            self.transform.mirror = bool(mirror)
+            self.stats.mirror = self.transform.mirror
+        if paused is not None:
+            self.transform.paused = bool(paused)
+            self.stats.paused = self.transform.paused
+            if self.transform.paused:
+                self.virtual_cam.send_frame(self._privacy_frame)
         self._emit_stats()
 
     async def _consume_video(self, track: Any) -> None:

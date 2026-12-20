@@ -15,9 +15,9 @@
         <button id="pin-lang-btn" class="hud-lang-btn" type="button">繁中</button>
       </div>
       <p data-i18n="pinPrompt">Enter the 6-digit pairing PIN shown on your PC dashboard.</p>
-      <input id="pin-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" />
-      <button id="pin-submit-btn" class="primary-btn" data-i18n="connectBtn">Connect</button>
-      <p id="pin-error" class="error-text hidden"></p>
+      <input id="pin-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-label="6-digit pairing PIN" />
+      <button id="pin-submit-btn" class="primary-btn" type="button" data-i18n="connectBtn">Connect</button>
+      <p id="pin-error" class="error-text hidden" role="alert"></p>
     </div>
   </div>
 
@@ -32,7 +32,7 @@
 
       <!-- Top HUD -->
       <div class="top-hud">
-        <div id="status-badge" class="status-badge">Connecting...</div>
+        <div id="status-badge" class="status-badge" role="status" aria-live="polite">Connecting...</div>
         <div class="hud-right">
           <div id="stats-hud" class="stats-hud">— fps • — kbps</div>
           <button id="cam-lang-btn" class="hud-lang-btn" type="button">繁中</button>
@@ -40,7 +40,7 @@
       </div>
 
       <!-- Toast message -->
-      <div id="toast" class="toast hidden"></div>
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
     </div>
 
     <!-- Bottom Controls -->
@@ -52,14 +52,14 @@
           <option value="1920x1080x30">1080p • 30fps</option>
           <option value="1920x1080x60">1080p • 60fps</option>
         </select>
-        <button id="flip-cam-btn" class="ctrl-btn" data-i18n="flipCam">Flip Cam</button>
-        <button id="rotate-btn" class="ctrl-btn">Rotate 0°</button>
+        <button id="flip-cam-btn" class="ctrl-btn" type="button">Back Cam</button>
+        <button id="rotate-btn" class="ctrl-btn" type="button">Rotate 90°</button>
       </div>
 
       <div class="control-row">
-        <button id="mirror-btn" class="ctrl-btn">Mirror: Off</button>
-        <button id="pause-btn" class="ctrl-btn" data-i18n="pause">Pause</button>
-        <button id="dim-btn" class="ctrl-btn" data-i18n="dimScreen">Dim Screen</button>
+        <button id="mirror-btn" class="ctrl-btn" type="button">Mirror: Off</button>
+        <button id="pause-btn" class="ctrl-btn" type="button" data-i18n="pause">Pause</button>
+        <button id="dim-btn" class="ctrl-btn" type="button" data-i18n="dimScreen">Dim Screen</button>
       </div>
     </div>
   </div>

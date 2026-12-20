@@ -13,11 +13,32 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from phonecam.config import PhoneCamConfig
-from phonecam.network import SessionAuth, build_phone_url, generate_qr_svg, get_lan_ip
+from phonecam.network import (
+    SessionAuth,
+    build_phone_url,
+    build_usb_localhost_url,
+    find_adb_executable,
+    generate_qr_svg,
+    get_adb_devices,
+    get_lan_ip,
+    get_local_ipv4_addresses,
+    setup_adb_reverse,
+)
 from phonecam.virtual_cam import VirtualCameraOutput
 from phonecam.webrtc_receiver import WebRTCReceiver
 
 logger = logging.getLogger(__name__)
+
+
+ALLOWED_CONTROL_ACTIONS = {
+    "transform",
+    "set_transform",
+    "flip_camera",
+    "set_camera",
+    "set_quality",
+    "set_dim",
+    "request_state",
+}
 
 
 class AppState:
@@ -29,6 +50,10 @@ class AppState:
         self.auth = auth
         self.phone_url = build_phone_url(lan_ip, config.port, auth.token)
         self.qr_svg = generate_qr_svg(self.phone_url)
+        self.usb_phone_url = build_usb_localhost_url(config.port, auth.token)
+        self.usb_qr_svg = generate_qr_svg(self.usb_phone_url)
+        self.adb_reverse_active: bool = False
+        self.adb_reverse_serial: str | None = None
         self.virtual_cam = VirtualCameraOutput(
             width=config.width,
             height=config.height,
@@ -37,18 +62,56 @@ class AppState:
             mock=config.mock_cam,
         )
         self.dashboard_clients: set[WebSocket] = set()
+        self.phone_ws: WebSocket | None = None
         self.receiver = WebRTCReceiver(
             virtual_cam=self.virtual_cam,
             on_stats_update=self.schedule_dashboard_broadcast,
         )
         self._loop: asyncio.AbstractEventLoop | None = None
 
+    def get_interfaces_payload(self) -> list[dict[str, Any]]:
+        interfaces = get_local_ipv4_addresses(self.lan_ip)
+        payload: list[dict[str, Any]] = []
+        for entry in interfaces:
+            url = build_phone_url(entry["ip"], self.config.port, self.auth.token)
+            payload.append(
+                {
+                    **entry,
+                    "phone_url": url,
+                    "qr_svg": generate_qr_svg(url),
+                }
+            )
+        return payload
+
+    def get_usb_status_payload(self) -> dict[str, Any]:
+        adb_path = find_adb_executable()
+        adb_devices = get_adb_devices(adb_path) if adb_path else []
+        interfaces = self.get_interfaces_payload()
+        usb_interfaces = [i for i in interfaces if i.get("is_likely_usb")]
+        return {
+            "usb_phone_url": self.usb_phone_url,
+            "usb_qr_svg": self.usb_qr_svg,
+            "adb_available": adb_path is not None,
+            "adb_command": f"adb reverse tcp:{self.config.port} tcp:{self.config.port}",
+            "adb_devices": adb_devices,
+            "adb_reverse_active": self.adb_reverse_active,
+            "adb_reverse_serial": self.adb_reverse_serial,
+            "interfaces": interfaces,
+            "usb_interfaces": usb_interfaces,
+        }
+
     def schedule_dashboard_broadcast(self, stats: dict[str, Any]) -> None:
         if self._loop and self._loop.is_running() and self.dashboard_clients:
             self._loop.create_task(self.broadcast_dashboard(stats))
 
     async def broadcast_dashboard(self, stats: dict[str, Any]) -> None:
-        payload = json.dumps({"type": "stats", "stats": stats})
+        payload = json.dumps(
+            {
+                "type": "stats",
+                "stats": stats,
+                "phone_connected": self.phone_ws is not None,
+            }
+        )
         dead: list[WebSocket] = []
         for ws in list(self.dashboard_clients):
             try:
@@ -57,6 +120,66 @@ class AppState:
                 dead.append(ws)
         for ws in dead:
             self.dashboard_clients.discard(ws)
+
+    async def apply_control_command(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Apply a remote control command from the PC dashboard and forward to the phone."""
+        action = str(payload.get("action") or payload.get("type") or "").strip()
+        if action not in ALLOWED_CONTROL_ACTIONS:
+            return {
+                "ok": False,
+                "error": "unsupported_action",
+                "delivered": False,
+                "stats": self.receiver.stats.to_dict(),
+            }
+
+        outbound: dict[str, Any] = {"type": "control", "action": action}
+
+        if action in ("transform", "set_transform"):
+            rotation = payload.get("rotation")
+            mirror = payload.get("mirror")
+            paused = payload.get("paused")
+            self.receiver.update_transform(
+                rotation=int(rotation) if rotation is not None else None,
+                mirror=bool(mirror) if mirror is not None else None,
+                paused=bool(paused) if paused is not None else None,
+            )
+            outbound["action"] = "set_transform"
+            outbound["rotation"] = self.receiver.stats.rotation
+            outbound["mirror"] = self.receiver.stats.mirror
+            outbound["paused"] = self.receiver.stats.paused
+        elif action == "set_camera":
+            facing = payload.get("facingMode")
+            device_id = payload.get("deviceId")
+            if facing in ("user", "environment"):
+                outbound["facingMode"] = facing
+            if device_id:
+                outbound["deviceId"] = str(device_id)
+        elif action == "set_quality":
+            quality = str(payload.get("quality", "")).strip()
+            if quality:
+                outbound["quality"] = quality
+                self.receiver.update_phone_state(quality=quality)
+        elif action == "set_dim":
+            dimmed = bool(payload.get("dimmed", False))
+            outbound["dimmed"] = dimmed
+            self.receiver.update_phone_state(dimmed=dimmed)
+
+        delivered = False
+        if self.phone_ws is not None:
+            try:
+                await self.phone_ws.send_text(json.dumps(outbound))
+                delivered = True
+            except Exception as exc:
+                logger.debug("Failed to forward control command to phone: %s", exc)
+                self.phone_ws = None
+
+        return {
+            "ok": True,
+            "action": outbound["action"],
+            "delivered": delivered,
+            "phone_connected": self.phone_ws is not None,
+            "stats": self.receiver.stats.to_dict(),
+        }
 
 
 def create_app(
@@ -103,11 +226,16 @@ def create_app(
                 "phone_url": state.phone_url,
                 "pin": state.auth.pin,
                 "qr_svg": state.qr_svg,
+                "phone_connected": state.phone_ws is not None,
+                "usb": state.get_usb_status_payload(),
                 "virtual_cam": {
                     "device_name": state.virtual_cam.device_name,
                     "is_ready": state.virtual_cam.is_ready,
                     "error_message": state.virtual_cam.error_message,
+                    "error_code": state.virtual_cam.error_code,
+                    "error_detail": state.virtual_cam.error_detail,
                     "warning_message": state.virtual_cam.warning_message,
+                    "warning_code": state.virtual_cam.warning_code,
                     "width": state.virtual_cam.width,
                     "height": state.virtual_cam.height,
                     "fps": state.virtual_cam.fps,
@@ -115,6 +243,24 @@ def create_app(
                 "stats": state.receiver.stats.to_dict(),
             }
         )
+
+    @app.get("/api/usb/status")
+    async def api_usb_status() -> JSONResponse:
+        return JSONResponse(state.get_usb_status_payload())
+
+    @app.post("/api/usb/adb-reverse")
+    async def api_usb_adb_reverse(payload: dict[str, Any] | None = None) -> JSONResponse:
+        serial = payload.get("serial") if isinstance(payload, dict) else None
+        result = setup_adb_reverse(state.config.port, serial=serial)
+        state.adb_reverse_active = bool(result.get("ok"))
+        state.adb_reverse_serial = result.get("serial") if state.adb_reverse_active else None
+        result["usb_phone_url"] = state.usb_phone_url
+        return JSONResponse(result, status_code=200 if result.get("ok") else 400)
+
+    @app.post("/api/control")
+    async def api_control(payload: dict[str, Any]) -> JSONResponse:
+        result = await state.apply_control_command(payload)
+        return JSONResponse(result, status_code=200 if result.get("ok") else 400)
 
     @app.post("/api/auth/verify")
     async def verify_auth(payload: dict[str, Any]) -> JSONResponse:
@@ -129,10 +275,23 @@ def create_app(
         state.dashboard_clients.add(websocket)
         try:
             await websocket.send_text(
-                json.dumps({"type": "stats", "stats": state.receiver.stats.to_dict()})
+                json.dumps(
+                    {
+                        "type": "stats",
+                        "stats": state.receiver.stats.to_dict(),
+                        "phone_connected": state.phone_ws is not None,
+                    }
+                )
             )
             while True:
-                await websocket.receive_text()
+                raw = await websocket.receive_text()
+                try:
+                    msg = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+                if msg.get("type") == "control":
+                    result = await state.apply_control_command(msg)
+                    await websocket.send_text(json.dumps({"type": "control_ack", **result}))
         except WebSocketDisconnect:
             pass
         finally:
@@ -149,6 +308,8 @@ def create_app(
             return
 
         await websocket.accept()
+        state.phone_ws = websocket
+        state.schedule_dashboard_broadcast(state.receiver.stats.to_dict())
         logger.info("Phone signaling WebSocket connected")
         try:
             while True:
@@ -182,6 +343,18 @@ def create_app(
                         mirror=msg.get("mirror"),
                         paused=msg.get("paused"),
                     )
+                elif msg_type == "state":
+                    state.receiver.update_phone_state(
+                        facing_mode=msg.get("facingMode"),
+                        camera_id=msg.get("cameraId"),
+                        camera_label=msg.get("cameraLabel"),
+                        quality=msg.get("quality"),
+                        dimmed=msg.get("dimmed"),
+                        cameras=msg.get("cameras"),
+                        rotation=msg.get("rotation"),
+                        mirror=msg.get("mirror"),
+                        paused=msg.get("paused"),
+                    )
                 elif msg_type == "stats":
                     state.receiver.update_phone_stats(
                         bitrate_kbps=msg.get("bitrateKbps", 0.0),
@@ -194,6 +367,8 @@ def create_app(
         except Exception as exc:
             logger.warning("Signaling error: %s", exc)
         finally:
-            await state.receiver.close_peer()
+            if state.phone_ws is websocket:
+                state.phone_ws = None
+                await state.receiver.close_peer()
 
     return app
