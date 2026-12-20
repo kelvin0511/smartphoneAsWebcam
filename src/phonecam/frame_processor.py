@@ -85,3 +85,61 @@ def process_rgb_frame(
         out = np.ascontiguousarray(out)
 
     return fit_to_canvas(out, target_width, target_height)
+
+
+class FramePipeline:
+    """Fast frame path: one swscale pass (colour + scale) before rotation, cached canvas.
+
+    Produces the same geometry as ``process_rgb_frame`` while converting/scaling on the
+    smaller target size instead of the full incoming resolution.
+    """
+
+    def __init__(self, target_width: int, target_height: int) -> None:
+        self.target_width = target_width
+        self.target_height = target_height
+        self._canvas: np.ndarray | None = None
+        self._rect: tuple[int, int, int, int] | None = None
+
+    def process(self, av_frame: av.VideoFrame, transform: FrameTransform) -> np.ndarray:
+        tw, th = self.target_width, self.target_height
+        rot = transform.normalized_rotation()
+        swap = rot in (90, 270)
+        src_w, src_h = av_frame.width, av_frame.height
+        rw, rh = (src_h, src_w) if swap else (src_w, src_h)
+
+        if rw == tw and rh == th:
+            nw, nh = rw, rh
+        else:
+            scale = min(tw / rw, th / rh)
+            nw = min(max(2, int(round(rw * scale)) & ~1), tw)
+            nh = min(max(2, int(round(rh * scale)) & ~1), th)
+        pw, ph = (nh, nw) if swap else (nw, nh)
+
+        if (pw, ph) == (src_w, src_h) and av_frame.format.name == "rgb24":
+            out = av_frame.to_ndarray()
+        else:
+            out = av_frame.reformat(width=pw, height=ph, format="rgb24").to_ndarray()
+
+        if rot == 90:
+            out = np.rot90(out, k=-1)
+        elif rot == 180:
+            out = np.rot90(out, k=2)
+        elif rot == 270:
+            out = np.rot90(out, k=1)
+        if transform.mirror:
+            out = np.fliplr(out)
+
+        if nw == tw and nh == th:
+            return np.ascontiguousarray(out)
+
+        y_off = (th - nh) // 2
+        x_off = (tw - nw) // 2
+        rect = (y_off, x_off, nh, nw)
+        if self._canvas is None or self._rect != rect:
+            if self._canvas is None:
+                self._canvas = np.zeros((th, tw, 3), dtype=np.uint8)
+            else:
+                self._canvas.fill(0)
+            self._rect = rect
+        self._canvas[y_off : y_off + nh, x_off : x_off + nw] = out
+        return self._canvas

@@ -218,7 +218,7 @@ def create_app(
         return FileResponse(static_dir / "phone" / "index.html")
 
     @app.get("/api/info")
-    async def api_info() -> JSONResponse:
+    def api_info() -> JSONResponse:
         return JSONResponse(
             {
                 "lan_ip": state.lan_ip,
@@ -245,11 +245,11 @@ def create_app(
         )
 
     @app.get("/api/usb/status")
-    async def api_usb_status() -> JSONResponse:
+    def api_usb_status() -> JSONResponse:
         return JSONResponse(state.get_usb_status_payload())
 
     @app.post("/api/usb/adb-reverse")
-    async def api_usb_adb_reverse(payload: dict[str, Any] | None = None) -> JSONResponse:
+    def api_usb_adb_reverse(payload: dict[str, Any] | None = None) -> JSONResponse:
         serial = payload.get("serial") if isinstance(payload, dict) else None
         result = setup_adb_reverse(state.config.port, serial=serial)
         state.adb_reverse_active = bool(result.get("ok"))

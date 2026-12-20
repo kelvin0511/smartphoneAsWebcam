@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import functools
+
 import io
 import os
 import secrets
@@ -269,6 +271,7 @@ def setup_adb_reverse(
     }
 
 
+@functools.lru_cache(maxsize=32)
 def generate_qr_svg(data: str) -> str:
     """Generate a scalable SVG QR code string for the PC dashboard."""
     factory = qrcode.image.svg.SvgPathImage

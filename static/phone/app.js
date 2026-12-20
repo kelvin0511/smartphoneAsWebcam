@@ -237,8 +237,8 @@
         return; // Backpressure guard
       }
 
-      fallbackCanvas.width = videoEl.videoWidth;
-      fallbackCanvas.height = videoEl.videoHeight;
+      if (fallbackCanvas.width !== videoEl.videoWidth) fallbackCanvas.width = videoEl.videoWidth;
+      if (fallbackCanvas.height !== videoEl.videoHeight) fallbackCanvas.height = videoEl.videoHeight;
       fallbackCtx.drawImage(videoEl, 0, 0);
       sending = true;
       fallbackCanvas.toBlob(

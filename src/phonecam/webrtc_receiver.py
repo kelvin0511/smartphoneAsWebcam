@@ -13,7 +13,7 @@ import av
 from aiortc import RTCConfiguration, RTCIceCandidate, RTCPeerConnection, RTCSessionDescription
 from aiortc.sdp import candidate_from_sdp
 
-from phonecam.frame_processor import FrameTransform, create_privacy_frame, process_rgb_frame
+from phonecam.frame_processor import FramePipeline, FrameTransform, create_privacy_frame
 from phonecam.virtual_cam import VirtualCameraOutput
 
 logger = logging.getLogger(__name__)
@@ -64,6 +64,27 @@ class WebRTCReceiver:
         self._ws_window_start: float = time.monotonic()
         self._ws_window_frames: int = 0
         self._ws_window_bytes: int = 0
+        self._pipeline = FramePipeline(virtual_cam.width, virtual_cam.height)
+        self._jpeg_ctx: Any = None
+        self._last_privacy_send: float = 0.0
+
+    def _send_privacy(self) -> None:
+        now = time.monotonic()
+        if now - self._last_privacy_send >= 0.1:
+            self._last_privacy_send = now
+            self.virtual_cam.send_frame(self._privacy_frame)
+
+    def _decode_jpeg(self, jpeg_bytes: bytes) -> Any:
+        try:
+            if self._jpeg_ctx is None:
+                self._jpeg_ctx = av.CodecContext.create("mjpeg", "r")
+            frames = self._jpeg_ctx.decode(av.Packet(jpeg_bytes))
+            if frames:
+                return frames[0]
+        except Exception:
+            self._jpeg_ctx = None
+        with av.open(io.BytesIO(jpeg_bytes), format="mjpeg") as container:
+            return next(container.decode(video=0))
 
     def handle_ws_jpeg_frame(self, jpeg_bytes: bytes) -> None:
         """Fallback: decode a JPEG frame sent over WebSocket and feed virtual cam."""
@@ -74,19 +95,14 @@ class WebRTCReceiver:
         self._ws_window_bytes += len(jpeg_bytes)
 
         if self.transform.paused:
-            self.virtual_cam.send_frame(self._privacy_frame)
+            self._send_privacy()
         else:
-            with av.open(io.BytesIO(jpeg_bytes), format="mjpeg") as container:
-                frame = next(container.decode(video=0))
-                rgb = frame.to_ndarray(format="rgb24")
-            self.stats.incoming_height, self.stats.incoming_width = rgb.shape[:2]
-            processed = process_rgb_frame(
-                rgb,
-                target_width=self.virtual_cam.width,
-                target_height=self.virtual_cam.height,
-                transform=self.transform,
-            )
-            self.virtual_cam.send_frame(processed)
+            try:
+                frame = self._decode_jpeg(jpeg_bytes)
+                self.stats.incoming_height, self.stats.incoming_width = frame.height, frame.width
+                self.virtual_cam.send_frame(self._pipeline.process(frame, self.transform))
+            except Exception as exc:
+                logger.debug("Dropped undecodable JPEG frame: %s", exc)
 
         now = time.monotonic()
         elapsed = now - self._ws_window_start
@@ -245,17 +261,11 @@ class WebRTCReceiver:
                 window_frames += 1
 
                 if self.transform.paused:
-                    self.virtual_cam.send_frame(self._privacy_frame)
+                    self._send_privacy()
                 else:
-                    rgb = av_frame.to_ndarray(format="rgb24")
-                    self.stats.incoming_height, self.stats.incoming_width = rgb.shape[:2]
-                    processed = process_rgb_frame(
-                        rgb,
-                        target_width=self.virtual_cam.width,
-                        target_height=self.virtual_cam.height,
-                        transform=self.transform,
-                    )
-                    self.virtual_cam.send_frame(processed)
+                    self.stats.incoming_height = av_frame.height
+                    self.stats.incoming_width = av_frame.width
+                    self.virtual_cam.send_frame(self._pipeline.process(av_frame, self.transform))
 
                 now = time.monotonic()
                 elapsed = now - window_start
