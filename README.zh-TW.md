@@ -8,7 +8,7 @@
 - **支援 Wi-Fi / 區網與 USB 連接線：** 透過 WebRTC 於區網無線串流，也支援 **Android ADB USB 轉發**（`--usb` 或控制台一鍵啟用）以及 **iPhone / Android USB 網路共享**。
 - **100% 本機 HTTPS：** 自動產生自簽 TLS 憑證，涵蓋 `localhost`、區網 IP 與偵測到的 USB 網路共享介面。
 - **QR Code 與 PIN 碼配對：** 內建一次性權杖與 6 位數備用 PIN 碼，避免陌生裝置誤連。
-- **虛擬攝影機輸出：** 透過 `pyvirtualcam` 直接輸出至 Windows 的 **UnityCapture** 或 **OBS Virtual Camera**（Linux/macOS 支援 `v4l2loopback` / OBS）。
+- **專屬虛擬攝影機：** Windows 上 PhoneCam 會安裝並使用自己的 **SmartphoneWebcam** 裝置（內建 MIT 授權的 DirectShow 濾鏡），不再借用 OBS Virtual Camera。Linux 透過 `v4l2loopback`。
 - **電腦網頁遠端控制：** 直接在電腦控制台網頁操作手機鏡頭：
   - 前／後鏡頭切換與指定鏡頭選擇
   - 解析度與幀率（`720p`/`1080p`、`30`/`60fps`）
@@ -34,10 +34,9 @@
 ## Windows 環境設定
 
 ### 1. 安裝虛擬攝影機驅動
-- **[UnityCapture](https://github.com/schellingb/UnityCapture)**（**推薦**）：建立獨立的 **Unity Video Capture** 攝影機裝置，可直接在 OBS Studio 內作為**視訊擷取裝置**加入，也支援 Zoom、Discord、Teams、Google Meet。
-  - 下載解壓後，以系統管理員身分執行 `Install\Install.bat`。
-- **[OBS Studio](https://obsproject.com/)**（替代方案）：內建 *OBS Virtual Camera*，可用於 Zoom/Discord/Meet（但無法作為獨立來源加回 OBS 本身）。
-
+- **Windows：** 無需手動安裝。首次啟動時 PhoneCam 會註冊自己的 **SmartphoneWebcam** 攝影機（僅需一次系統管理員授權），之後可在 Zoom、Discord、Teams、Meet 以及 OBS Studio 的**視訊擷取裝置**中使用。
+  - 使用內建的 [UnityCapture](https://github.com/schellingb/UnityCapture) 濾鏡（MIT）。移除方式：對 `%ProgramData%\PhoneCam\driver` 內的 DLL 執行 `regsvr32 /u`。
+- **Linux：** 載入 `v4l2loopback`（例如 `sudo modprobe v4l2loopback card_label=SmartphoneWebcam exclusive_caps=1`）。
 ### 2. 安裝相依套件
 使用 `uv`（推薦）：
 ```bash

@@ -8,7 +8,7 @@ Turn any **iPhone (Safari)** or **Android (Chrome)** into a PC webcam over your 
 - **Wi-Fi / LAN & USB Support:** Connect wirelessly via WebRTC over LAN, or via **USB cable** using Android ADB reverse forwarding (`--usb` / one-click dashboard setup) or iPhone/Android USB tethering.
 - **100% Local HTTPS:** Auto-generated self-signed TLS certificate covering `localhost`, your LAN IP, and detected USB tethering interfaces.
 - **QR Code & PIN Pairing:** Session token embedded in the QR code (plus a 6-digit backup PIN) prevents unauthorized devices from connecting.
-- **Virtual Webcam Output:** Streams directly to **OBS Virtual Camera** or **UnityCapture** on Windows (and `v4l2loopback` / OBS on Linux/macOS) via `pyvirtualcam`.
+- **Own Virtual Webcam:** On Windows PhoneCam installs and uses its own dedicated **SmartphoneWebcam** device (bundled MIT-licensed DirectShow filter) and never borrows OBS Virtual Camera. Linux uses `v4l2loopback` via `pyvirtualcam`.
 - **Webpage Remote Controls (PC Dashboard):** Flip/select camera lens, change resolution & FPS, rotate (`0°`/`90°`/`180°`/`270°`), toggle mirror, pause/privacy mode, and dim/wake the phone screen right from the PC dashboard.
 - **Traditional Chinese & English UI:** Full bilingual UI across both the PC dashboard and mobile camera page with automatic browser language detection.
 - **Mobile Camera Controls:**
@@ -36,14 +36,9 @@ Turn any **iPhone (Safari)** or **Android (Chrome)** into a PC webcam over your 
 ## Windows Setup
 
 ### 1. Install a Virtual Camera Driver
-- **[UnityCapture](https://github.com/schellingb/UnityCapture)** (**Recommended**): Registers a standalone **Unity Video Capture** webcam device on Windows so you can add your phone as a **Video Capture Device** source *inside* OBS Studio (as well as Zoom, Discord, Teams, and Google Meet).
-  - Download UnityCapture, extract it, and run `Install\Install.bat` as Administrator.
-- **[OBS Studio](https://obsproject.com/)** (Alternative): Includes *OBS Virtual Camera* for Zoom/Discord/Meet, though it cannot be added as a separate input device inside OBS itself.
-
-PhoneCam automatically prefers `unitycapture` on Windows when installed, and falls back to `obs` if not. You can also force a backend with `--backend unitycapture`.
-
-> **Want the device name in OBS to say `SmartphoneWebcam`?**
-> Windows camera device names come from the driver's Registry `FriendlyName` (Python/`pyvirtualcam` cannot rename a driver at runtime). After installing UnityCapture, you can rename `Unity Video Capture` to `SmartphoneWebcam` in `regedit` under `HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{860BB310-5D01-11d0-BD3B-00A0C911CE86}\Instance\` (search for `Unity Video Capture` and edit its `FriendlyName` value).
+- **Windows:** nothing to install manually. On first launch PhoneCam registers its own **SmartphoneWebcam** camera (one-time administrator prompt). It then shows up as a normal webcam in Zoom, Discord, Teams, Meet, and as a **Video Capture Device** source inside OBS Studio.
+  - Uses the bundled [UnityCapture](https://github.com/schellingb/UnityCapture) filter (MIT). To remove it, run `regsvr32 /u` on the DLLs in `%ProgramData%\PhoneCam\driver`.
+- **Linux:** load `v4l2loopback` (e.g. `sudo modprobe v4l2loopback card_label=SmartphoneWebcam exclusive_caps=1`).
 
 ### 2. Install PhoneCam
 Using `uv` (recommended) or `pip`:
@@ -79,7 +74,7 @@ python -m phonecam --width 1280 --height 720 --fps 30
 1. Open the **PC Dashboard** at `https://localhost:8443` (or scan the QR code printed in your terminal).
 2. Scan the QR code with your iPhone or Android camera.
 3. **First-time HTTPS prompt:** Because the certificate is self-signed locally, tap **Show Details → Visit this website** (iOS Safari) or **Advanced → Proceed** (Android Chrome).
-4. Grant camera permission and select **OBS Virtual Camera** (or your virtual cam device) in Zoom, Discord, Teams, Google Meet, or OBS.
+4. Grant camera permission and select **SmartphoneWebcam** in Zoom, Discord, Teams, Google Meet, or OBS.
 
 ### USB Connection (Lower Latency / No Wi-Fi)
 - **Android (ADB USB Forwarding):**

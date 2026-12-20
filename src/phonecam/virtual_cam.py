@@ -61,12 +61,17 @@ class VirtualCameraOutput:
                 kwargs["backend"] = self.backend
                 self._cam = pyvirtualcam.Camera(**kwargs)
             elif sys.platform == "win32":
-                # Prefer UnityCapture on Windows so it appears as a standalone webcam
-                # device that can be added as a source inside OBS Studio.
-                try:
-                    self._cam = pyvirtualcam.Camera(backend="unitycapture", **kwargs)
-                except Exception:
-                    self._cam = pyvirtualcam.Camera(**kwargs)
+                # Use PhoneCam's own dedicated device; never fall back to OBS Virtual Camera.
+                from phonecam import driver_installer
+
+                if not driver_installer.ensure_installed():
+                    raise RuntimeError(
+                        f"Virtual camera '{driver_installer.DEVICE_NAME}' is not installed "
+                        "(administrator approval is needed once to install it)"
+                    )
+                self._cam = pyvirtualcam.Camera(
+                    backend="unitycapture", device=driver_installer.DEVICE_NAME, **kwargs
+                )
             else:
                 self._cam = pyvirtualcam.Camera(**kwargs)
 
@@ -98,7 +103,8 @@ class VirtualCameraOutput:
             self.error_detail = str(exc)
             self.error_message = (
                 f"Could not open virtual camera ({exc}). "
-                "On Windows, install UnityCapture (recommended for OBS input) or OBS Studio."
+                "On Windows, accept the one-time administrator prompt so PhoneCam can install its own "
+                "'SmartphoneWebcam' device (or run PhoneCam as administrator once)."
             )
             logger.warning(self.error_message)
 
