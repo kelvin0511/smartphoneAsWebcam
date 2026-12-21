@@ -59,6 +59,16 @@
             <div class="tabpanel-inner">
               <p class="muted" data-i18n="usbIntro">Connect directly with a USB cable for lower latency and no Wi-Fi required.</p>
 
+              <div class="usb-block" id="ios-usb-block">
+                <div class="usb-block-head">
+                  <strong data-i18n="iosUsbTitle">iPhone (USB cable + PhoneCam app)</strong>
+                  <span id="ios-status-pill" class="mini-pill" role="status" data-i18n="adbChecking">Checking...</span>
+                </div>
+                <p class="muted small" data-i18n="iosUsbDesc">Works like Camo or EpocCam: no hotspot and no Wi-Fi, so your PC keeps its normal internet. Install the free PhoneCam iOS app, plug in the cable, tap Trust, then open the app.</p>
+                <p id="ios-usb-detail" class="muted small" aria-live="polite"></p>
+                <a id="ios-app-link" class="small" href="https://github.com/kelvin0511/smartphoneAsWebcam/releases/latest" target="_blank" rel="noopener" data-i18n="iosGetApp">Get the PhoneCam iOS app</a>
+              </div>
+
               <div class="usb-block">
                 <div class="usb-block-head">
                   <strong data-i18n="usbAndroidTitle">Android (ADB USB Forwarding)</strong>

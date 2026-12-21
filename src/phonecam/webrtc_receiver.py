@@ -86,10 +86,10 @@ class WebRTCReceiver:
         with av.open(io.BytesIO(jpeg_bytes), format="mjpeg") as container:
             return next(container.decode(video=0))
 
-    def handle_ws_jpeg_frame(self, jpeg_bytes: bytes) -> None:
+    def handle_ws_jpeg_frame(self, jpeg_bytes: bytes, transport: str = "ws-fallback") -> None:
         """Fallback: decode a JPEG frame sent over WebSocket and feed virtual cam."""
         self.stats.connected = True
-        self.stats.ice_state = "ws-fallback"
+        self.stats.ice_state = transport
         self.stats.frames_received += 1
         self._ws_window_frames += 1
         self._ws_window_bytes += len(jpeg_bytes)
@@ -288,6 +288,13 @@ class WebRTCReceiver:
                 self.on_stats_update(self.stats.to_dict())
             except Exception:
                 pass
+
+    def reset_stream(self) -> None:
+        """Mark the stream as ended (used when the iOS USB session closes)."""
+        self.stats.connected = False
+        self.stats.ice_state = "disconnected"
+        self.stats.fps = 0.0
+        self._emit_stats()
 
     async def close_peer(self) -> None:
         """Close any active peer connection and reset stream connection state."""

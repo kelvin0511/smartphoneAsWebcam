@@ -33,6 +33,19 @@
       usbTetherDesc:
         "Turn on USB Hotspot (iPhone: Personal Hotspot via USB) or USB Tethering (Android). Then pick the detected USB network interface below or in the Wi-Fi / LAN tab.",
       usbNoTether: "No USB tethering subnet detected yet.",
+      iosUsbTitle: "iPhone (USB cable + PhoneCam app)",
+      iosUsbDesc:
+        "Works like Camo or EpocCam: no hotspot and no Wi-Fi, so your PC keeps its normal internet. Install the free PhoneCam iOS app, plug in the cable, tap Trust, then open the app.",
+      iosGetApp: "Get the PhoneCam iOS app",
+      iosPillConnected: "Connected",
+      iosPillOpenApp: "Open the app",
+      iosPillNoDevice: "No iPhone",
+      iosPillNoService: "Apple USB service missing",
+      iosDetailConnected: (serial) => `Streaming over USB${serial ? ` (${serial})` : ""}.`,
+      iosDetailOpenApp: "iPhone detected. Open the PhoneCam app on the phone and keep the screen on.",
+      iosDetailNoDevice: "Plug in your iPhone with a USB cable and tap Trust on the phone.",
+      iosDetailNoService:
+        "Install the Apple Devices app (Microsoft Store) or iTunes so Windows can talk to your iPhone over USB. On Linux install usbmuxd.",
       useThisIp: "Use",
       adbMsg_adb_not_found: "ADB executable not found. Install Android Platform-Tools or use USB Tethering instead.",
       adbMsg_adb_unauthorized: "Please unlock your phone and tap Allow on the USB debugging prompt.",
@@ -117,6 +130,19 @@
       usbTetherDesc:
         "開啟 USB 熱點（iPhone：個人熱點透過 USB 連接）或 Android「USB 網路共享」，再從下方或「Wi-Fi / 區網」分頁選擇偵測到的 USB 介面網址。",
       usbNoTether: "目前尚未偵測到 USB 網路共享介面。",
+      iosUsbTitle: "iPhone（USB 連接線 + PhoneCam App）",
+      iosUsbDesc:
+        "與 Camo、EpocCam 相同的做法：不需要熱點也不需要 Wi-Fi，電腦可繼續使用原本的網路。請安裝免費的 PhoneCam iOS App，接上傳輸線並點選「信任」，再開啟 App。",
+      iosGetApp: "取得 PhoneCam iOS App",
+      iosPillConnected: "已連線",
+      iosPillOpenApp: "請開啟 App",
+      iosPillNoDevice: "未偵測到 iPhone",
+      iosPillNoService: "缺少 Apple USB 服務",
+      iosDetailConnected: (serial) => `正透過 USB 傳輸影像${serial ? `（${serial}）` : ""}。`,
+      iosDetailOpenApp: "已偵測到 iPhone，請在手機開啟 PhoneCam App 並保持螢幕開啟。",
+      iosDetailNoDevice: "請用 USB 線連接 iPhone，並在手機上點選「信任」。",
+      iosDetailNoService:
+        "請安裝 Apple Devices（Microsoft Store）或 iTunes，讓 Windows 能透過 USB 與 iPhone 溝通；Linux 請安裝 usbmuxd。",
       useThisIp: "使用",
       adbMsg_adb_not_found: "找不到 ADB 執行檔，請安裝 Android Platform-Tools，或改用「USB 網路共享」。",
       adbMsg_adb_unauthorized: "請解鎖手機螢幕，並在「允許 USB 偵錯」視窗點擊允許。",
@@ -207,6 +233,8 @@
   const usbPhoneUrlInput = document.getElementById("usb-phone-url");
   const copyUsbUrlBtn = document.getElementById("copy-usb-url-btn");
   const usbIfaceList = document.getElementById("usb-iface-list");
+  const iosStatusPill = document.getElementById("ios-status-pill");
+  const iosUsbDetail = document.getElementById("ios-usb-detail");
 
   const vcamBanner = document.getElementById("vcam-banner");
   const connectionPill = document.getElementById("connection-pill");
@@ -311,7 +339,7 @@
       if (dict[key]) el.textContent = dict[key];
     });
     httpsHint.innerHTML = dict.httpsHint;
-    const devName = (lastVcam && lastVcam.device_name) || "Unity Video Capture";
+    const devName = (lastVcam && lastVcam.device_name) || "SmartphoneWebcam";
     usageDesc.innerHTML = dict.usageDesc(devName);
     renderVcamBanner();
     renderUsbSection();
@@ -441,6 +469,47 @@
         row.appendChild(btn);
         usbIfaceList.appendChild(row);
       });
+    }
+    renderIosUsb();
+  }
+
+  function renderIosUsb() {
+    const dict = t();
+    const ios = lastUsb && lastUsb.ios;
+    if (!ios) return;
+    let pill = dict.iosPillNoDevice;
+    let kind = "mini-pill";
+    let detail = dict.iosDetailNoDevice;
+    if (ios.connected) {
+      pill = dict.iosPillConnected;
+      kind = "mini-pill ok";
+      detail = dict.iosDetailConnected(ios.serial || "");
+    } else if (ios.available === false) {
+      pill = dict.iosPillNoService;
+      kind = "mini-pill warn";
+      detail = dict.iosDetailNoService;
+    } else if ((ios.devices || []).length > 0) {
+      pill = dict.iosPillOpenApp;
+      kind = "mini-pill warn";
+      detail = dict.iosDetailOpenApp;
+    }
+    iosStatusPill.removeAttribute("data-i18n");
+    iosStatusPill.textContent = pill;
+    iosStatusPill.className = kind;
+    iosUsbDetail.textContent = detail;
+  }
+
+  async function pollIosStatus() {
+    const usbPanel = document.getElementById("panel-usb");
+    if (document.visibilityState !== "visible" || usbPanel.hasAttribute("hidden")) return;
+    try {
+      const res = await fetch("/api/usb/ios");
+      if (!res.ok) return;
+      const ios = await res.json();
+      lastUsb = Object.assign({}, lastUsb || {}, { ios });
+      renderIosUsb();
+    } catch (err) {
+      /* dashboard offline; next poll retries */
     }
   }
 
@@ -715,6 +784,7 @@
   });
 
   applyTranslations();
+  setInterval(pollIosStatus, 2500);
   loadInfo();
   connectDashboardWs();
 })();

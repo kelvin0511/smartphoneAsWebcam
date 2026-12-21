@@ -24,6 +24,7 @@ from phonecam.network import (
     get_local_ipv4_addresses,
     setup_adb_reverse,
 )
+from phonecam.ios_link import IosChannel, IosUsbLink
 from phonecam.virtual_cam import VirtualCameraOutput
 from phonecam.webrtc_receiver import WebRTCReceiver
 
@@ -68,6 +69,52 @@ class AppState:
             on_stats_update=self.schedule_dashboard_broadcast,
         )
         self._loop: asyncio.AbstractEventLoop | None = None
+        self.ios_link = IosUsbLink(
+            self.receiver,
+            on_session=self._on_ios_session,
+            on_message=self._on_ios_message,
+        )
+
+    def _on_ios_session(self, channel: IosChannel | None) -> None:
+        """The PhoneCam iOS app connected / disconnected over the USB cable."""
+        if channel is not None:
+            self.phone_ws = channel  # type: ignore[assignment]
+            # The app already delivers upright frames; start without the web page's default turn.
+            self.receiver.update_transform(rotation=0, mirror=False)
+        else:
+            if isinstance(self.phone_ws, IosChannel):
+                self.phone_ws = None
+            self.receiver.reset_stream()
+        self.schedule_dashboard_broadcast(self.receiver.stats.to_dict())
+
+    def _on_ios_message(self, msg: dict[str, Any]) -> None:
+        self.handle_phone_message(msg.get("type"), msg)
+
+    def handle_phone_message(self, msg_type: str | None, msg: dict[str, Any]) -> None:
+        """Apply state/transform/stats messages sent by the phone (web page or iOS app)."""
+        if msg_type == "transform":
+            self.receiver.update_transform(
+                rotation=msg.get("rotation"),
+                mirror=msg.get("mirror"),
+                paused=msg.get("paused"),
+            )
+        elif msg_type == "state":
+            self.receiver.update_phone_state(
+                facing_mode=msg.get("facingMode"),
+                camera_id=msg.get("cameraId"),
+                camera_label=msg.get("cameraLabel"),
+                quality=msg.get("quality"),
+                dimmed=msg.get("dimmed"),
+                cameras=msg.get("cameras"),
+                rotation=msg.get("rotation"),
+                mirror=msg.get("mirror"),
+                paused=msg.get("paused"),
+            )
+        elif msg_type == "stats":
+            self.receiver.update_phone_stats(
+                bitrate_kbps=msg.get("bitrateKbps", 0.0),
+                rtt_ms=msg.get("rttMs", 0.0),
+            )
 
     def get_interfaces_payload(self) -> list[dict[str, Any]]:
         interfaces = get_local_ipv4_addresses(self.lan_ip)
@@ -98,6 +145,7 @@ class AppState:
             "adb_reverse_serial": self.adb_reverse_serial,
             "interfaces": interfaces,
             "usb_interfaces": usb_interfaces,
+            "ios": self.ios_link.status(),
         }
 
     def schedule_dashboard_broadcast(self, stats: dict[str, Any]) -> None:
@@ -198,7 +246,14 @@ def create_app(
     async def lifespan(_app: FastAPI):
         state._loop = asyncio.get_running_loop()
         state.virtual_cam.open()
+        ios_task = asyncio.create_task(state.ios_link.run()) if cfg.ios_usb else None
         yield
+        if ios_task is not None:
+            ios_task.cancel()
+            try:
+                await ios_task
+            except asyncio.CancelledError:
+                pass
         await state.receiver.close_peer()
         state.virtual_cam.close()
 
@@ -247,6 +302,10 @@ def create_app(
     @app.get("/api/usb/status")
     def api_usb_status() -> JSONResponse:
         return JSONResponse(state.get_usb_status_payload())
+
+    @app.get("/api/usb/ios")
+    async def api_usb_ios() -> JSONResponse:
+        return JSONResponse(state.ios_link.status())
 
     @app.post("/api/usb/adb-reverse")
     def api_usb_adb_reverse(payload: dict[str, Any] | None = None) -> JSONResponse:
@@ -337,29 +396,8 @@ def create_app(
                     )
                 elif msg_type == "ice":
                     await state.receiver.handle_ice_candidate(msg.get("candidate"))
-                elif msg_type == "transform":
-                    state.receiver.update_transform(
-                        rotation=msg.get("rotation"),
-                        mirror=msg.get("mirror"),
-                        paused=msg.get("paused"),
-                    )
-                elif msg_type == "state":
-                    state.receiver.update_phone_state(
-                        facing_mode=msg.get("facingMode"),
-                        camera_id=msg.get("cameraId"),
-                        camera_label=msg.get("cameraLabel"),
-                        quality=msg.get("quality"),
-                        dimmed=msg.get("dimmed"),
-                        cameras=msg.get("cameras"),
-                        rotation=msg.get("rotation"),
-                        mirror=msg.get("mirror"),
-                        paused=msg.get("paused"),
-                    )
-                elif msg_type == "stats":
-                    state.receiver.update_phone_stats(
-                        bitrate_kbps=msg.get("bitrateKbps", 0.0),
-                        rtt_ms=msg.get("rttMs", 0.0),
-                    )
+                elif msg_type in ("transform", "state", "stats"):
+                    state.handle_phone_message(msg_type, msg)
                 elif msg_type == "ping":
                     await websocket.send_text(json.dumps({"type": "pong"}))
         except WebSocketDisconnect:

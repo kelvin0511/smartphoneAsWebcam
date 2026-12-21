@@ -43,6 +43,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Attempt automatic `adb reverse` setup for Android USB connection",
     )
     parser.add_argument(
+        "--no-ios-usb",
+        action="store_true",
+        help="Disable the iPhone USB link (PhoneCam iOS app over usbmuxd)",
+    )
+    parser.add_argument(
         "--mock-cam",
         action="store_true",
         help="Run without an OS virtual camera driver (for testing)",
@@ -69,6 +74,7 @@ def main(argv: list[str] | None = None) -> None:
         fps=args.fps,
         cam_backend=args.backend,
         mock_cam=args.mock_cam,
+        ios_usb=not args.no_ios_usb,
     )
 
     lan_ip = get_lan_ip()

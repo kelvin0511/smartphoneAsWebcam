@@ -23,5 +23,6 @@ class PhoneCamConfig:
     fps: int = 30
     mock_cam: bool = False
     cam_backend: str | None = None
+    ios_usb: bool = True  # look for the PhoneCam iOS app over the USB cable (usbmuxd)
     cert_dir: Path = field(default_factory=lambda: Path.home() / ".phonecam" / "certs")
     static_dir: Path = field(default_factory=_default_static_dir)

@@ -1,0 +1,5 @@
+build/
+Payload/
+*.ipa
+PhoneCam.xcodeproj/
+PhoneCam/Info.plist

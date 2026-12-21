@@ -1,0 +1,32 @@
+name: PhoneCam
+options:
+  bundleIdPrefix: io.github.kelvin0511
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PhoneCam:
+    type: application
+    platform: iOS
+    sources:
+      - PhoneCam
+    info:
+      path: PhoneCam/Info.plist
+      properties:
+        CFBundleDisplayName: PhoneCam
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSCameraUsageDescription: "PhoneCam streams your camera to your PC over the USB cable so it can be used as a webcam."
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSupportsIndirectInputEvents: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.kelvin0511.phonecam
+        TARGETED_DEVICE_FAMILY: "1,2"
