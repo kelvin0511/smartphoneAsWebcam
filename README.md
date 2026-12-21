@@ -2,10 +2,10 @@
 
 [繁體中文說明 (Traditional Chinese)](README.zh-TW.md)
 
-Turn any **iPhone (Safari)** or **Android (Chrome)** into a PC webcam over your local Wi-Fi network **or USB cable**—no mobile app installation required.
+Turn any **iPhone (Safari)** or **Android (Chrome)** into a PC webcam over your local Wi-Fi network **or USB cable**—no app needed for Wi-Fi or Android (an optional free iOS app adds a true USB mode for iPhone).
 
 ## Features
-- **Wi-Fi / LAN & USB Support:** Connect wirelessly via WebRTC over LAN, or via **USB cable** using Android ADB reverse forwarding (`--usb` / one-click dashboard setup) or iPhone/Android USB tethering.
+- **Wi-Fi / LAN & USB Support:** Connect wirelessly via WebRTC over LAN, or via **USB cable** using Android ADB reverse forwarding (`--usb` / one-click dashboard setup) or **iPhone USB** through the free PhoneCam iOS app (no hotspot needed).
 - **100% Local HTTPS:** Auto-generated self-signed TLS certificate covering `localhost`, your LAN IP, and detected USB tethering interfaces.
 - **QR Code & PIN Pairing:** Session token embedded in the QR code (plus a 6-digit backup PIN) prevents unauthorized devices from connecting.
 - **Own Virtual Webcam:** On Windows PhoneCam installs and uses its own dedicated **SmartphoneWebcam** device (bundled MIT-licensed DirectShow filter) and never borrows OBS Virtual Camera. Linux uses `v4l2loopback` via `pyvirtualcam`.
@@ -81,9 +81,13 @@ python -m phonecam --width 1280 --height 720 --fps 30
   1. Enable **USB debugging** on your phone and connect it with a USB cable.
   2. Start with `uv run phonecam --usb`, **or** open the **USB Cable** tab on the PC dashboard and click **Enable USB Reverse** (runs `adb reverse tcp:8443 tcp:8443`).
   3. Open the `https://localhost:8443/phone?token=...` URL (or scan its QR code) in Chrome on your phone.
-- **iPhone / Android (USB Tethering):**
-  1. Enable **Personal Hotspot via USB** (iPhone) or **USB Tethering** (Android).
-  2. Open the **USB Cable** tab on the PC dashboard and select the detected USB interface IP (e.g., `172.20.10.x` or `192.168.42.x`).
+- **iPhone (USB cable, no hotspot):** works like Camo / EpocCam, over Apple's `usbmuxd` channel, so your PC keeps its normal Wi-Fi/Ethernet internet.
+  1. Windows: install the **Apple Devices** app (Microsoft Store) or iTunes once (macOS has this built in; Linux: install `usbmuxd`).
+  2. Install the **PhoneCam iOS app** from the [latest release](https://github.com/kelvin0511/smartphoneAsWebcam/releases/latest) (`PhoneCam-iOS.ipa`, unsigned: install it with [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io) using your Apple ID).
+  3. Plug in the iPhone, tap **Trust**, open the PhoneCam app and keep it in the foreground. The dashboard's **USB Cable** tab shows **Connected**. All dashboard controls (camera flip, quality, rotate, mirror, pause, dim) work.
+- **Android (USB Tethering):** enable USB Tethering and pick the detected interface IP (e.g. `192.168.42.x`) in the **USB Cable** tab. Note that tethering moves your PC's internet to the phone; ADB forwarding above avoids that.
+
+> iPhone **Personal Hotspot** over USB still works with the browser page, but Windows may switch all web traffic to the phone, so the iOS app is recommended.
 
 ### Testing Without a Virtual Camera Driver
 ```bash

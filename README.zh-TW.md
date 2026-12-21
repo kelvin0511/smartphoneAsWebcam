@@ -5,7 +5,7 @@
 將您的 **iPhone（Safari）** 或 **Android（Chrome）** 變成電腦視訊鏡頭，支援區域網路 **Wi-Fi** 與 **USB 連接線**，完全不需要安裝手機 App。
 
 ## 功能特色
-- **支援 Wi-Fi / 區網與 USB 連接線：** 透過 WebRTC 於區網無線串流，也支援 **Android ADB USB 轉發**（`--usb` 或控制台一鍵啟用）以及 **iPhone / Android USB 網路共享**。
+- **支援 Wi-Fi / 區網與 USB 連接線：** 透過 WebRTC 於區網無線串流，也支援 **Android ADB USB 轉發**（`--usb` 或控制台一鍵啟用）以及透過免費 PhoneCam iOS App 的 **iPhone USB 直連**（不需開熱點）。
 - **100% 本機 HTTPS：** 自動產生自簽 TLS 憑證，涵蓋 `localhost`、區網 IP 與偵測到的 USB 網路共享介面。
 - **QR Code 與 PIN 碼配對：** 內建一次性權杖與 6 位數備用 PIN 碼，避免陌生裝置誤連。
 - **專屬虛擬攝影機：** Windows 上 PhoneCam 會安裝並使用自己的 **SmartphoneWebcam** 裝置（內建 MIT 授權的 DirectShow 濾鏡），不再借用 OBS Virtual Camera。Linux 透過 `v4l2loopback`。
@@ -72,9 +72,11 @@ uv run phonecam --usb
   1. 在手機開啟「**USB 偵錯**」並接上 USB 傳輸線。
   2. 執行 `uv run phonecam --usb`，或在電腦控制台切換至「**USB 連接線**」分頁並點擊「**啟用 USB 轉發**」（等同執行 `adb reverse tcp:8443 tcp:8443`）。
   3. 用手機 Chrome 開啟 `https://localhost:8443/phone?token=...` 或掃描該分頁的 QR Code。
-- **iPhone / Android（USB 網路共享）：**
-  1. iPhone 開啟「**個人熱點（透過 USB 連接）**」，或 Android 開啟「**USB 網路共享**」。
-  2. 在控制台「**USB 連接線**」分頁點選偵測到的 USB 網路介面 IP（例如 `172.20.10.x` 或 `192.168.42.x`）。
+- **iPhone（USB 連接線，免熱點）：** 與 Camo／EpocCam 相同，透過 Apple 的 `usbmuxd` 通道，電腦可繼續使用原本的 Wi-Fi／有線網路。
+  1. Windows 請先安裝 **Apple Devices**（Microsoft Store）或 iTunes（macOS 內建；Linux 請安裝 `usbmuxd`）。
+  2. 從[最新版本](https://github.com/kelvin0511/smartphoneAsWebcam/releases/latest)下載 `PhoneCam-iOS.ipa`（未簽署，請用 [AltStore](https://altstore.io) 或 [Sideloadly](https://sideloadly.io) 搭配您的 Apple ID 安裝）。
+  3. 接上 iPhone 並點選「**信任**」，開啟 PhoneCam App 並保持在前景。控制台「**USB 連接線**」分頁會顯示「**已連線**」，所有遠端控制（翻轉鏡頭、畫質、旋轉、鏡像、暫停、調暗）皆可使用。
+- **Android（USB 網路共享）：** 開啟「USB 網路共享」並在「USB 連接線」分頁選擇偵測到的介面 IP（如 `192.168.42.x`）。注意網路共享會讓電腦的網路改走手機，使用上方 ADB 轉發則不會。
 
 ### 無虛擬攝影機測試模式
 ```bash
