@@ -257,6 +257,11 @@ body {
   margin-top: 2px;
 }
 
+.stat-value-sm {
+  font-size: 0.96rem;
+  line-height: 1.35;
+}
+
 .usage-box {
   border-top: 1px solid var(--border);
   padding-top: 14px;
@@ -317,7 +322,9 @@ body {
 .btn:focus-visible,
 .seg-btn:focus-visible,
 .select-input:focus-visible,
-.lang-btn:focus-visible {
+.lang-btn:focus-visible,
+.hotspot-summary:focus-visible,
+.link-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -327,12 +334,48 @@ body {
   padding-top: 14px;
 }
 
+.zero-app-banner {
+  margin-bottom: 8px;
+}
+
+.zero-app-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.34);
+  color: #86efac;
+}
+
 .iface-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   margin-bottom: 10px;
+}
+
+.iface-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 210px;
+}
+
+.iface-controls .select-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-compact {
+  padding: 7px 11px;
+  font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .field-label {
@@ -386,6 +429,165 @@ body {
   border-color: var(--red);
 }
 
+/* Collapsible Direct Wi-Fi / Windows Mobile Hotspot Panel */
+.hotspot-card {
+  margin-top: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.hotspot-card.hotspot-active {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.05);
+}
+
+.hotspot-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.hotspot-summary::-webkit-details-marker {
+  display: none;
+}
+
+.hotspot-summary::before {
+  content: "";
+  inline-size: 0.52em;
+  block-size: 0.52em;
+  flex-shrink: 0;
+  border-inline-end: 2px solid var(--muted);
+  border-block-end: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  margin-inline-end: 2px;
+}
+
+.hotspot-card[open] > .hotspot-summary::before {
+  transform: rotate(45deg);
+  border-color: #93c5fd;
+}
+
+.hotspot-card.hotspot-active[open] > .hotspot-summary::before {
+  border-color: #86efac;
+}
+
+.hotspot-summary-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.hotspot-card::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.hotspot-card:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hotspot-summary::before {
+    transition: transform 0.2s ease;
+  }
+
+  .hotspot-card::details-content {
+    transition: block-size 0.24s ease-in-out, content-visibility 0.24s ease-in-out, display 0.24s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.hotspot-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid rgba(35, 46, 66, 0.7);
+  padding-top: 10px;
+}
+
+.hotspot-steps {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hotspot-active-box {
+  background: var(--surface);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.hotspot-active-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hotspot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hotspot-ssid {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.84rem;
+  word-break: break-word;
+}
+
+.hotspot-ssid strong {
+  color: #86efac;
+}
+
+.hotspot-wifi-qr-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.hotspot-wifi-qr-wrap p {
+  margin: 0;
+  flex: 1;
+}
+
+.qr-box-xs {
+  width: 112px;
+  height: 112px;
+  padding: 8px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.hotspot-tip {
+  margin: 0;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
 /* USB Connection Panel */
 .usb-block {
   background: var(--bg);
@@ -395,10 +597,54 @@ body {
   margin-bottom: 12px;
 }
 
+.usb-block-optional {
+  border-style: dashed;
+  background: rgba(11, 15, 23, 0.72);
+}
+
+.usb-block a {
+  color: #93c5fd;
+}
+
+.zero-app-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  color: #bbf7d0;
+}
+
+.zero-app-note .small {
+  margin-bottom: 0;
+}
+
+.link-btn {
+  background: transparent;
+  border: 1px solid rgba(134, 239, 172, 0.45);
+  border-radius: 6px;
+  color: #86efac;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.link-btn:hover {
+  background: rgba(34, 197, 94, 0.16);
+}
+
 .usb-block-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 6px;
 }
@@ -503,7 +749,7 @@ body {
 
 .controls-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 14px;
 }
 
@@ -529,6 +775,10 @@ body {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
+}
+
+.seg-group-3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .seg-btn {

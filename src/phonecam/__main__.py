@@ -120,6 +120,10 @@ def main(argv: list[str] | None = None) -> None:
         ssl_certfile=str(cert_path),
         ssl_keyfile=str(key_path),
         log_level="info",
+        ws_per_message_deflate=False,
+        ws_ping_interval=10.0,
+        ws_ping_timeout=10.0,
+        ws_max_queue=4,
     )
 
 

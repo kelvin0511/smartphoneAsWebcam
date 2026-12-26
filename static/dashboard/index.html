@@ -32,11 +32,17 @@
 
           <div role="tabpanel" id="panel-wifi" aria-labelledby="tab-wifi" class="tabpanel">
             <div class="tabpanel-inner">
-              <p class="muted" data-i18n="step1Desc">Scan this QR code with your iPhone or Android camera on the same Wi-Fi network.</p>
+              <div class="zero-app-banner">
+                <span class="zero-app-pill" data-i18n="zeroAppBadge">No App Needed • iPhone Safari &amp; Android Chrome</span>
+              </div>
+              <p class="muted" data-i18n="step1Desc">Zero app install on iPhone &amp; Android — scan this QR code with your phone camera and open in Safari or Chrome on the same Wi-Fi.</p>
 
               <div id="iface-row" class="iface-row hidden">
                 <label for="iface-select" class="field-label" data-i18n="ifaceLabel">Network Interface</label>
-                <select id="iface-select" class="select-input"></select>
+                <div class="iface-controls">
+                  <select id="iface-select" class="select-input"></select>
+                  <button id="wifi-refresh-btn" class="btn btn-secondary btn-compact" type="button" data-i18n="refresh" aria-label="Refresh network interfaces">Refresh</button>
+                </div>
               </div>
 
               <div id="qr-container" class="qr-box">Loading QR...</div>
@@ -52,22 +58,44 @@
                 <strong>First-time HTTPS notice:</strong> Because this runs 100% locally without internet, tap
                 <em>"Advanced → Proceed"</em> (Android Chrome) or <em>"Show Details → Visit this website"</em> (iPhone Safari).
               </div>
+
+              <details id="hotspot-card" class="hotspot-card">
+                <summary class="hotspot-summary">
+                  <span class="hotspot-summary-text" data-i18n="hotspotTitle">Lagging on Wi-Fi? Try Direct Wi-Fi (No App Needed)</span>
+                  <span id="hotspot-pill" class="mini-pill ok hidden"></span>
+                </summary>
+                <div class="hotspot-body">
+                  <p class="muted small" data-i18n="hotspotDesc">Built into Windows 10/11 — zero external apps, your PC keeps its normal internet, and your phone connects over a direct 1-hop 5 GHz link without router lag.</p>
+                  <ol class="hotspot-steps">
+                    <li data-i18n="hotspotStep1">Open Windows Settings → Network &amp; internet → Mobile hotspot, pick 5 GHz, and turn it On.</li>
+                    <li data-i18n="hotspotStep2">Join the PC hotspot from your iPhone or Android (or scan the Wi-Fi QR below once active).</li>
+                    <li data-i18n="hotspotStep3">Click Refresh above, select Direct Wi-Fi / Hotspot (192.168.137.1), then scan the PhoneCam QR code.</li>
+                  </ol>
+                  <div id="hotspot-active-box" class="hotspot-active-box hidden">
+                    <div class="hotspot-active-head">
+                      <div class="hotspot-meta">
+                        <span id="hotspot-ssid-row" class="hotspot-ssid hidden">
+                          <span class="muted small" data-i18n="hotspotSsidLabel">Wi-Fi SSID:</span>
+                          <strong id="hotspot-ssid-val"></strong>
+                        </span>
+                        <span id="hotspot-ip-val" class="muted small"></span>
+                      </div>
+                      <button id="hotspot-use-btn" class="btn btn-compact" type="button" data-i18n="hotspotUseBtn">Use Direct Wi-Fi</button>
+                    </div>
+                    <div id="hotspot-wifi-qr-wrap" class="hotspot-wifi-qr-wrap hidden">
+                      <div id="hotspot-wifi-qr" class="qr-box qr-box-xs" role="img" aria-label="Hotspot Wi-Fi join QR code"></div>
+                      <p class="muted small" data-i18n="hotspotWifiQrHint">Scan with your iPhone or Android camera to join this PC's hotspot in 1 tap, then scan the PhoneCam QR code above.</p>
+                    </div>
+                  </div>
+                  <p class="hotspot-tip small" data-i18n="hotspotEthernetTip">Pro tip (wired, zero apps): On iPhone 15+ (USB-C), a standard USB-C Ethernet adapter lets Safari stream over wired LAN with &lt;2 ms latency.</p>
+                </div>
+              </details>
             </div>
           </div>
 
           <div role="tabpanel" id="panel-usb" aria-labelledby="tab-usb" class="tabpanel" hidden="until-found">
             <div class="tabpanel-inner">
               <p class="muted" data-i18n="usbIntro">Connect directly with a USB cable for lower latency and no Wi-Fi required.</p>
-
-              <div class="usb-block" id="ios-usb-block">
-                <div class="usb-block-head">
-                  <strong data-i18n="iosUsbTitle">iPhone (USB cable + PhoneCam app)</strong>
-                  <span id="ios-status-pill" class="mini-pill" role="status" data-i18n="adbChecking">Checking...</span>
-                </div>
-                <p class="muted small" data-i18n="iosUsbDesc">Works like Camo or EpocCam: no hotspot and no Wi-Fi, so your PC keeps its normal internet. Install the free PhoneCam iOS app, plug in the cable, tap Trust, then open the app.</p>
-                <p id="ios-usb-detail" class="muted small" aria-live="polite"></p>
-                <a id="ios-app-link" class="small" href="https://github.com/kelvin0511/smartphoneAsWebcam/releases/latest" target="_blank" rel="noopener" data-i18n="iosGetApp">Get the PhoneCam iOS app</a>
-              </div>
 
               <div class="usb-block">
                 <div class="usb-block-head">
@@ -81,7 +109,7 @@
                 </div>
                 <div class="usb-actions">
                   <button id="adb-enable-btn" class="btn" type="button" data-i18n="adbEnableBtn">Enable USB Reverse</button>
-                  <button id="usb-refresh-btn" class="btn btn-secondary" type="button" data-i18n="refresh">Refresh</button>
+                  <button id="usb-refresh-btn" class="btn btn-secondary" type="button" data-i18n="refresh" aria-label="Refresh USB status">Refresh</button>
                 </div>
                 <p id="adb-feedback" class="usb-feedback hidden" role="status" aria-live="polite"></p>
               </div>
@@ -96,6 +124,20 @@
                 <strong data-i18n="usbTetherTitle">iPhone / Android (USB Tethering)</strong>
                 <p class="muted small" data-i18n="usbTetherDesc">Turn on USB Hotspot (iPhone: Personal Hotspot via USB) or USB Tethering (Android). Then pick the detected USB network interface below or in the Wi-Fi / LAN tab.</p>
                 <div id="usb-iface-list" class="usb-iface-list"></div>
+              </div>
+
+              <div class="usb-block usb-block-optional" id="ios-usb-block">
+                <div class="usb-block-head">
+                  <strong data-i18n="iosUsbTitle">iPhone USB (Optional / Advanced — requires Apple Devices &amp; sideloading)</strong>
+                  <span id="ios-status-pill" class="mini-pill" role="status" data-i18n="adbChecking">Checking...</span>
+                </div>
+                <div class="zero-app-note">
+                  <span class="small" data-i18n="iosUsbZeroAppNote">Don't want to install external apps? Use Safari on the Wi-Fi / Direct Wi-Fi tab — zero apps needed!</span>
+                  <button id="ios-try-wifi-btn" class="link-btn" type="button" data-i18n="iosTryWifiBtn">Go to Wi-Fi / Direct Wi-Fi</button>
+                </div>
+                <p class="muted small" data-i18n="iosUsbDesc">For dedicated USB streaming via Apple's usbmuxd channel without hotspot or Wi-Fi: install Apple Devices (or iTunes), sideload the optional PhoneCam iOS app, plug in the cable, tap Trust, and open the app.</p>
+                <p id="ios-usb-detail" class="muted small" aria-live="polite"></p>
+                <a id="ios-app-link" class="small" href="https://github.com/kelvin0511/smartphoneAsWebcam/releases/latest" target="_blank" rel="noopener" data-i18n="iosGetApp">Get the PhoneCam iOS app</a>
               </div>
             </div>
           </div>
@@ -130,6 +172,14 @@
           <div class="stat-item">
             <span class="stat-label" data-i18n="statTransform">Transform</span>
             <span id="stat-transform" class="stat-value">90°</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label" data-i18n="statTransport">Transport / Codec</span>
+            <span id="stat-transport" class="stat-value stat-value-sm">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label" data-i18n="statPipeline">Processing / Dropped</span>
+            <span id="stat-pipeline" class="stat-value stat-value-sm">—</span>
           </div>
         </div>
 
@@ -173,12 +223,21 @@
           </div>
 
           <div class="ctrl-group">
-            <span class="field-label" data-i18n="ctrlRotate">Rotation</span>
-            <div class="seg-group" role="group" aria-label="Rotation angle" id="ctrl-rotate-group">
-              <button type="button" class="seg-btn" data-rot="0">0°</button>
-              <button type="button" class="seg-btn active" data-rot="90">90°</button>
-              <button type="button" class="seg-btn" data-rot="180">180°</button>
-              <button type="button" class="seg-btn" data-rot="270">270°</button>
+            <span id="ctrl-rotate-label" class="field-label" data-i18n="ctrlRotate">Rotation</span>
+            <div class="seg-group" role="group" aria-labelledby="ctrl-rotate-label" id="ctrl-rotate-group">
+              <button type="button" class="seg-btn" data-rot="0" aria-pressed="false">0°</button>
+              <button type="button" class="seg-btn active" data-rot="90" aria-pressed="true">90°</button>
+              <button type="button" class="seg-btn" data-rot="180" aria-pressed="false">180°</button>
+              <button type="button" class="seg-btn" data-rot="270" aria-pressed="false">270°</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <span id="ctrl-transport-label" class="field-label" data-i18n="ctrlTransport">Stream Mode</span>
+            <div class="seg-group seg-group-3" role="group" aria-labelledby="ctrl-transport-label" id="ctrl-transport-group">
+              <button type="button" class="seg-btn active" data-transport="auto" aria-pressed="true" data-i18n="transportAuto">Auto</button>
+              <button type="button" class="seg-btn" data-transport="webrtc" aria-pressed="false" data-i18n="transportWebrtc">WebRTC</button>
+              <button type="button" class="seg-btn" data-transport="ws" aria-pressed="false" data-i18n="transportWs">Adaptive WS</button>
             </div>
           </div>
 

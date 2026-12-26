@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-title" content="PhoneCam" />
+  <meta name="theme-color" content="#05070b" />
   <title>PhoneCam — Mobile Camera</title>
   <link rel="stylesheet" href="/static/phone/styles.css" />
 </head>
@@ -34,7 +36,7 @@
       <div class="top-hud">
         <div id="status-badge" class="status-badge" role="status" aria-live="polite">Connecting...</div>
         <div class="hud-right">
-          <div id="stats-hud" class="stats-hud">— fps • — kbps</div>
+          <div id="stats-hud" class="stats-hud">— fps • — ms</div>
           <button id="cam-lang-btn" class="hud-lang-btn" type="button">繁中</button>
         </div>
       </div>
@@ -45,6 +47,15 @@
 
     <!-- Bottom Controls -->
     <div class="controls-bar">
+      <div class="transport-row">
+        <span class="transport-label" data-i18n="transportLabel">Mode</span>
+        <div class="transport-segment" id="transport-group" role="group" aria-label="Stream transport mode">
+          <button id="transport-auto-btn" class="seg-btn" type="button" data-transport="auto" aria-pressed="true" data-i18n="transportAuto">Auto</button>
+          <button id="transport-webrtc-btn" class="seg-btn" type="button" data-transport="webrtc" aria-pressed="false" data-i18n="transportWebrtc">WebRTC</button>
+          <button id="transport-ws-btn" class="seg-btn" type="button" data-transport="ws" aria-pressed="false" data-i18n="transportWs">Adaptive WS</button>
+        </div>
+      </div>
+
       <div class="control-row">
         <select id="quality-select" aria-label="Resolution and FPS">
           <option value="1280x720x30" selected>720p • 30fps</option>

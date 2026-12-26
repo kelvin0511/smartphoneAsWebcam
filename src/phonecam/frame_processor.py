@@ -98,6 +98,7 @@ class FramePipeline:
         self.target_width = target_width
         self.target_height = target_height
         self._canvas: np.ndarray | None = None
+        self._full_canvas: np.ndarray | None = None
         self._rect: tuple[int, int, int, int] | None = None
 
     def process(self, av_frame: av.VideoFrame, transform: FrameTransform) -> np.ndarray:
@@ -130,7 +131,12 @@ class FramePipeline:
             out = np.fliplr(out)
 
         if nw == tw and nh == th:
-            return np.ascontiguousarray(out)
+            if out.flags["C_CONTIGUOUS"]:
+                return out
+            if self._full_canvas is None:
+                self._full_canvas = np.empty((th, tw, 3), dtype=np.uint8)
+            np.copyto(self._full_canvas, out)
+            return self._full_canvas
 
         y_off = (th - nh) // 2
         x_off = (tw - nw) // 2

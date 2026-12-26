@@ -8,15 +8,39 @@
       tabWifi: "Wi-Fi / LAN",
       tabUsb: "USB Cable",
       step1Title: "1. Connect Your Phone",
-      step1Desc: "Scan this QR code with your iPhone or Android camera on the same Wi-Fi network.",
+      zeroAppBadge: "No App Needed • iPhone Safari & Android Chrome",
+      step1Desc:
+        "Zero app install on iPhone & Android — scan this QR code with your phone camera and open in Safari or Chrome on the same Wi-Fi.",
       ifaceLabel: "Network Interface",
       ifacePrimary: "Primary",
+      ifaceHotspot: "Direct Wi-Fi / Hotspot",
       ifaceUsb: "USB",
+      wifiRefreshAria: "Refresh network interfaces",
+      usbRefreshAria: "Refresh USB status",
       copy: "Copy",
       copied: "Copied!",
       pinLabel: "Manual Pairing PIN:",
       httpsHint:
         '<strong>First-time HTTPS notice:</strong> Because this runs 100% locally without internet, tap <em>"Advanced → Proceed"</em> (Android Chrome) or <em>"Show Details → Visit this website"</em> (iPhone Safari).',
+      hotspotTitle: "Lagging on Wi-Fi? Try Direct Wi-Fi (No App Needed)",
+      hotspotActivePill: "Direct Wi-Fi Active",
+      hotspotDesc:
+        "Built into Windows 10/11 — zero external apps, your PC keeps its normal internet, and your phone connects over a direct 1-hop 5 GHz link without router lag.",
+      hotspotStep1:
+        "Open Windows Settings → Network & internet → Mobile hotspot, pick 5 GHz, and turn it On.",
+      hotspotStep2:
+        "Join the PC hotspot from your iPhone or Android (or scan the Wi-Fi QR below once active).",
+      hotspotStep3:
+        "Click Refresh above, select Direct Wi-Fi / Hotspot (192.168.137.1), then scan the PhoneCam QR code.",
+      hotspotSsidLabel: "Wi-Fi SSID:",
+      hotspotIpLabel: (ip) => `Direct Wi-Fi IP: ${ip}`,
+      hotspotUseBtn: "Use Direct Wi-Fi",
+      hotspotUsingBtn: "Using Direct Wi-Fi",
+      hotspotWifiQrHint:
+        "Scan with your iPhone or Android camera to join this PC's hotspot in 1 tap, then scan the PhoneCam QR code above.",
+      hotspotWifiQrAria: "Hotspot Wi-Fi join QR code",
+      hotspotEthernetTip:
+        "Pro tip (wired, zero apps): On iPhone 15+ (USB-C), a standard USB-C Ethernet adapter lets Safari stream over wired LAN with <2 ms latency.",
       usbIntro: "Connect directly with a USB cable for lower latency and no Wi-Fi required.",
       usbAndroidTitle: "Android (ADB USB Forwarding)",
       usbAndroidDesc:
@@ -33,9 +57,12 @@
       usbTetherDesc:
         "Turn on USB Hotspot (iPhone: Personal Hotspot via USB) or USB Tethering (Android). Then pick the detected USB network interface below or in the Wi-Fi / LAN tab.",
       usbNoTether: "No USB tethering subnet detected yet.",
-      iosUsbTitle: "iPhone (USB cable + PhoneCam app)",
+      iosUsbTitle: "iPhone USB (Optional / Advanced — requires Apple Devices & sideloading)",
+      iosUsbZeroAppNote:
+        "Don't want to install external apps? Use Safari on the Wi-Fi / Direct Wi-Fi tab — zero apps needed!",
+      iosTryWifiBtn: "Go to Wi-Fi / Direct Wi-Fi",
       iosUsbDesc:
-        "Works like Camo or EpocCam: no hotspot and no Wi-Fi, so your PC keeps its normal internet. Install the free PhoneCam iOS app, plug in the cable, tap Trust, then open the app.",
+        "For dedicated USB streaming via Apple's usbmuxd channel without hotspot or Wi-Fi: install Apple Devices (or iTunes), sideload the optional PhoneCam iOS app, plug in the cable, tap Trust, and open the app.",
       iosGetApp: "Get the PhoneCam iOS app",
       iosPillConnected: "Connected",
       iosPillOpenApp: "Open the app",
@@ -59,6 +86,13 @@
       statRtt: "Latency (RTT)",
       statFrames: "Frames Received",
       statTransform: "Transform",
+      statTransport: "Transport / Codec",
+      statPipeline: "Processing / Dropped",
+      fmtTransportAdaptiveWs: (codec) => `Adaptive WS (${codec || "MJPEG"})`,
+      fmtTransportWebrtc: (codec) => (codec ? `WebRTC (${codec})` : "WebRTC"),
+      fmtTransportUsbIos: "USB (iOS)",
+      fmtTransportNegotiating: "Connecting...",
+      fmtPipeline: (ms, dropped) => `${ms} ms • ${dropped} dropped`,
       usageTitle: "Using in Zoom / Discord / OBS",
       usageDesc: (dev) =>
         `Select <strong>${dev}</strong> as your camera input in Zoom, Microsoft Teams, Discord, Google Meet, or OBS Studio.`,
@@ -69,6 +103,10 @@
       ctrlCamera: "Camera Lens",
       ctrlQuality: "Resolution & FPS",
       ctrlRotate: "Rotation",
+      ctrlTransport: "Stream Mode",
+      transportAuto: "Auto",
+      transportWebrtc: "WebRTC",
+      transportWs: "Adaptive WS",
       ctrlQuick: "Quick Actions",
       camFront: "Front Cam ⇄",
       camBack: "Back Cam ⇄",
@@ -82,7 +120,7 @@
       dimOn: "Wake Screen",
       dimOff: "Dim Screen",
       controlSent: "Control command sent to phone.",
-      controlSaved: "Transform updated (applies to stream).",
+      controlSaved: "Setting updated (applies to stream).",
       controlError: "Failed to send control command.",
       waiting: "Waiting for phone...",
       connected: "Phone Connected",
@@ -105,15 +143,39 @@
       tabWifi: "Wi-Fi / 區網",
       tabUsb: "USB 連接線",
       step1Title: "1. 連接您的手機",
-      step1Desc: "請在同一個 Wi-Fi 網路下，使用 iPhone 或 Android 相機掃描此 QR Code。",
+      zeroAppBadge: "免裝 App • iPhone Safari 與 Android Chrome 皆適用",
+      step1Desc:
+        "iPhone 與 Android 皆完全免裝 App — 在同一個 Wi-Fi 下直接用相機掃描此 QR Code，以 Safari 或 Chrome 開啟即可。",
       ifaceLabel: "網路介面",
       ifacePrimary: "主要",
+      ifaceHotspot: "直連 Wi-Fi／行動熱點",
       ifaceUsb: "USB",
+      wifiRefreshAria: "重新整理網路介面",
+      usbRefreshAria: "重新整理 USB 狀態",
       copy: "複製",
       copied: "已複製！",
       pinLabel: "手動配對 PIN 碼：",
       httpsHint:
         "<strong>首次連線 HTTPS 提示：</strong>因本程式完全於區域網路離線執行，手機瀏覽器首次開啟時請點擊<em>「進階 → 繼續前往」</em>（Android Chrome）或<em>「顯示詳細資訊 → 參訪此網站」</em>（iPhone Safari）。",
+      hotspotTitle: "Wi-Fi 卡頓？改用「直連 Wi-Fi」（免裝 App）",
+      hotspotActivePill: "直連 Wi-Fi 已啟用",
+      hotspotDesc:
+        "Windows 10/11 內建行動熱點 — 免裝外部程式、電腦維持原本上網，手機以 1 跳 5 GHz 直連電腦，避開路由器壅塞與延遲。",
+      hotspotStep1:
+        "開啟 Windows「設定 → 網路和網際網路 → 行動熱點」，選擇 5 GHz 頻段並開啟。",
+      hotspotStep2:
+        "讓 iPhone 或 Android 連上此電腦的行動熱點（啟用後可直接掃描下方 Wi-Fi QR Code 一鍵連線）。",
+      hotspotStep3:
+        "點擊上方「重新整理」，選擇「直連 Wi-Fi／行動熱點 (192.168.137.1)」，再掃描上方 PhoneCam QR Code。",
+      hotspotSsidLabel: "Wi-Fi 名稱：",
+      hotspotIpLabel: (ip) => `直連 Wi-Fi IP：${ip}`,
+      hotspotUseBtn: "使用直連 Wi-Fi",
+      hotspotUsingBtn: "已選用直連 Wi-Fi",
+      hotspotWifiQrHint:
+        "用 iPhone 或 Android 相機掃描即可一鍵加入此電腦的熱點，接著再掃描上方 PhoneCam QR Code。",
+      hotspotWifiQrAria: "行動熱點 Wi-Fi 連線 QR Code",
+      hotspotEthernetTip:
+        "進階技巧（有線免裝 App）：iPhone 15 以上（USB-C）可接上一般 USB-C 乙太網路轉接器，直接用 Safari 走有線區網，延遲低於 2 ms。",
       usbIntro: "使用 USB 連接線直連，可降低延遲且不需 Wi-Fi 網路。",
       usbAndroidTitle: "Android（ADB USB 轉發）",
       usbAndroidDesc:
@@ -130,9 +192,12 @@
       usbTetherDesc:
         "開啟 USB 熱點（iPhone：個人熱點透過 USB 連接）或 Android「USB 網路共享」，再從下方或「Wi-Fi / 區網」分頁選擇偵測到的 USB 介面網址。",
       usbNoTether: "目前尚未偵測到 USB 網路共享介面。",
-      iosUsbTitle: "iPhone（USB 連接線 + PhoneCam App）",
+      iosUsbTitle: "iPhone USB（選用／進階 — 需安裝 Apple Devices 與側載 App）",
+      iosUsbZeroAppNote:
+        "不想安裝額外程式？建議直接使用「Wi-Fi / 區網」分頁搭配 Safari 或直連 Wi-Fi，完全免裝 App！",
+      iosTryWifiBtn: "前往 Wi-Fi／直連 Wi-Fi",
       iosUsbDesc:
-        "與 Camo、EpocCam 相同的做法：不需要熱點也不需要 Wi-Fi，電腦可繼續使用原本的網路。請安裝免費的 PhoneCam iOS App，接上傳輸線並點選「信任」，再開啟 App。",
+        "若需透過 Apple usbmuxd 走純 USB 傳輸（不開熱點、不用 Wi-Fi）：請先安裝 Apple Devices（或 iTunes），側載選用的 PhoneCam iOS App，接上傳輸線點選「信任」並開啟 App。",
       iosGetApp: "取得 PhoneCam iOS App",
       iosPillConnected: "已連線",
       iosPillOpenApp: "請開啟 App",
@@ -156,6 +221,13 @@
       statRtt: "網路延遲 (RTT)",
       statFrames: "已接收影格數",
       statTransform: "畫面轉換",
+      statTransport: "傳輸／編碼",
+      statPipeline: "處理耗時／丟幀",
+      fmtTransportAdaptiveWs: (codec) => `自適應 WS (${codec || "MJPEG"})`,
+      fmtTransportWebrtc: (codec) => (codec ? `WebRTC (${codec})` : "WebRTC"),
+      fmtTransportUsbIos: "USB (iOS)",
+      fmtTransportNegotiating: "連線協商中...",
+      fmtPipeline: (ms, dropped) => `${ms} ms • 丟棄 ${dropped} 幀`,
       usageTitle: "在 OBS / Zoom / Discord 中使用",
       usageDesc: (dev) =>
         `請在 OBS Studio（視訊擷取裝置）、Zoom、Microsoft Teams、Discord 或 Google Meet 中選擇 <strong>${dev}</strong> 作為攝影機來源。`,
@@ -166,6 +238,10 @@
       ctrlCamera: "攝影機鏡頭",
       ctrlQuality: "解析度與幀率",
       ctrlRotate: "畫面旋轉",
+      ctrlTransport: "串流模式",
+      transportAuto: "自動",
+      transportWebrtc: "WebRTC",
+      transportWs: "自適應 WS",
       ctrlQuick: "快速操作",
       camFront: "前鏡頭 ⇄",
       camBack: "後鏡頭 ⇄",
@@ -179,7 +255,7 @@
       dimOn: "喚醒螢幕",
       dimOff: "省電暗屏",
       controlSent: "已將控制指令同步至手機。",
-      controlSaved: "已更新畫面轉換設定。",
+      controlSaved: "已更新串流設定。",
       controlError: "無法傳送控制指令。",
       waiting: "等待手機連線中...",
       connected: "手機已連線",
@@ -203,14 +279,22 @@
     return nav.startsWith("zh") ? "zh-Hant" : "en";
   }
 
+  const WS_BACKOFF_MS = [1500, 3000, 6000];
+
   let currentLang = detectLang();
   let lastStats = null;
   let lastVcam = null;
   let lastUsb = null;
+  let lastHotspot = null;
   let currentPort = 8443;
   let phoneConnected = false;
   let dashboardWs = null;
+  let dashboardWsRetry = 0;
+  let dashboardReconnectTimer = null;
+  let dashboardWsGen = 0;
   let selectedIfaceIp = "";
+  let lastCamerasSignature = "";
+  let hotspotAutoExpanded = false;
 
   const tablist = document.getElementById("conn-tablist");
   const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
@@ -222,6 +306,17 @@
   const pairingPin = document.getElementById("pairing-pin");
   const ifaceRow = document.getElementById("iface-row");
   const ifaceSelect = document.getElementById("iface-select");
+  const wifiRefreshBtn = document.getElementById("wifi-refresh-btn");
+
+  const hotspotCard = document.getElementById("hotspot-card");
+  const hotspotPill = document.getElementById("hotspot-pill");
+  const hotspotActiveBox = document.getElementById("hotspot-active-box");
+  const hotspotSsidRow = document.getElementById("hotspot-ssid-row");
+  const hotspotSsidVal = document.getElementById("hotspot-ssid-val");
+  const hotspotIpVal = document.getElementById("hotspot-ip-val");
+  const hotspotUseBtn = document.getElementById("hotspot-use-btn");
+  const hotspotWifiQrWrap = document.getElementById("hotspot-wifi-qr-wrap");
+  const hotspotWifiQr = document.getElementById("hotspot-wifi-qr");
 
   const adbStatusPill = document.getElementById("adb-status-pill");
   const adbCmdInput = document.getElementById("adb-cmd-input");
@@ -235,6 +330,7 @@
   const usbIfaceList = document.getElementById("usb-iface-list");
   const iosStatusPill = document.getElementById("ios-status-pill");
   const iosUsbDetail = document.getElementById("ios-usb-detail");
+  const iosTryWifiBtn = document.getElementById("ios-try-wifi-btn");
 
   const vcamBanner = document.getElementById("vcam-banner");
   const connectionPill = document.getElementById("connection-pill");
@@ -248,12 +344,15 @@
   const statRtt = document.getElementById("stat-rtt");
   const statFrames = document.getElementById("stat-frames");
   const statTransform = document.getElementById("stat-transform");
+  const statTransport = document.getElementById("stat-transport");
+  const statPipeline = document.getElementById("stat-pipeline");
 
   const controlStatus = document.getElementById("control-status");
   const ctrlFlipBtn = document.getElementById("ctrl-flip-btn");
   const ctrlCameraSelect = document.getElementById("ctrl-camera-select");
   const ctrlQualitySelect = document.getElementById("ctrl-quality-select");
   const ctrlRotateButtons = Array.from(document.querySelectorAll("#ctrl-rotate-group .seg-btn"));
+  const ctrlTransportButtons = Array.from(document.querySelectorAll("#ctrl-transport-group .seg-btn"));
   const ctrlMirrorBtn = document.getElementById("ctrl-mirror-btn");
   const ctrlPauseBtn = document.getElementById("ctrl-pause-btn");
   const ctrlDimBtn = document.getElementById("ctrl-dim-btn");
@@ -334,6 +433,9 @@
     document.title = dict.pageTitle;
     langToggleBtn.textContent = dict.langBtn;
     tablist.setAttribute("aria-label", dict.tabListAria);
+    wifiRefreshBtn.setAttribute("aria-label", dict.wifiRefreshAria);
+    usbRefreshBtn.setAttribute("aria-label", dict.usbRefreshAria);
+    hotspotWifiQr.setAttribute("aria-label", dict.hotspotWifiQrAria);
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.getAttribute("data-i18n");
       if (dict[key]) el.textContent = dict[key];
@@ -377,29 +479,148 @@
     }
   }
 
+  function getEffectiveHotspot() {
+    const interfaces = (lastUsb && Array.isArray(lastUsb.interfaces) && lastUsb.interfaces) || [];
+    const hotspotIface = interfaces.find((entry) => entry.is_likely_hotspot) || null;
+    if (lastHotspot && lastHotspot.active) {
+      return {
+        supported: lastHotspot.supported !== false,
+        active: true,
+        ip: lastHotspot.ip || (hotspotIface && hotspotIface.ip) || null,
+        phone_url: lastHotspot.phone_url || (hotspotIface && hotspotIface.phone_url) || null,
+        qr_svg: lastHotspot.qr_svg || (hotspotIface && hotspotIface.qr_svg) || null,
+        ssid: lastHotspot.ssid || null,
+        passphrase: lastHotspot.passphrase || null,
+        wifi_qr_svg: lastHotspot.wifi_qr_svg || null,
+      };
+    }
+    if (hotspotIface) {
+      return {
+        supported: true,
+        active: true,
+        ip: hotspotIface.ip,
+        phone_url: hotspotIface.phone_url,
+        qr_svg: hotspotIface.qr_svg,
+        ssid: (lastHotspot && lastHotspot.ssid) || null,
+        passphrase: (lastHotspot && lastHotspot.passphrase) || null,
+        wifi_qr_svg: (lastHotspot && lastHotspot.wifi_qr_svg) || null,
+      };
+    }
+    return {
+      supported: Boolean(lastHotspot && lastHotspot.supported),
+      active: false,
+      ip: null,
+      phone_url: null,
+      qr_svg: null,
+      ssid: null,
+      passphrase: null,
+      wifi_qr_svg: null,
+    };
+  }
+
+  function getMergedInterfaces() {
+    const base = (lastUsb && Array.isArray(lastUsb.interfaces) && lastUsb.interfaces) || [];
+    const hotspot = getEffectiveHotspot();
+    if (
+      hotspot.active &&
+      hotspot.ip &&
+      hotspot.phone_url &&
+      hotspot.qr_svg &&
+      !base.some((entry) => entry.ip === hotspot.ip)
+    ) {
+      return [
+        ...base,
+        {
+          ip: hotspot.ip,
+          label: `${hotspot.ip} (Hotspot)`,
+          is_primary: false,
+          is_likely_usb: false,
+          is_likely_hotspot: true,
+          phone_url: hotspot.phone_url,
+          qr_svg: hotspot.qr_svg,
+        },
+      ];
+    }
+    return base;
+  }
+
   function applySelectedInterface(ip) {
-    if (!lastUsb || !Array.isArray(lastUsb.interfaces)) return;
+    const interfaces = getMergedInterfaces();
+    if (interfaces.length === 0) return;
     const found =
-      lastUsb.interfaces.find((entry) => entry.ip === ip) ||
-      lastUsb.interfaces.find((entry) => entry.is_primary) ||
-      lastUsb.interfaces[0];
+      interfaces.find((entry) => entry.ip === ip) ||
+      interfaces.find((entry) => entry.is_primary) ||
+      interfaces[0];
     if (!found) return;
     selectedIfaceIp = found.ip;
     qrContainer.innerHTML = found.qr_svg;
     phoneUrlInput.value = found.phone_url;
     ifaceSelect.value = found.ip;
+    renderHotspotSection();
+  }
+
+  function renderHotspotSection() {
+    const dict = t();
+    const hotspot = getEffectiveHotspot();
+
+    if (hotspot.active) {
+      hotspotCard.classList.add("hotspot-active");
+      hotspotPill.textContent = dict.hotspotActivePill;
+      hotspotPill.classList.remove("hidden");
+      hotspotActiveBox.classList.remove("hidden");
+
+      if (!hotspotAutoExpanded) {
+        hotspotCard.open = true;
+        hotspotAutoExpanded = true;
+      }
+
+      if (hotspot.ssid) {
+        hotspotSsidVal.textContent = hotspot.ssid;
+        hotspotSsidRow.classList.remove("hidden");
+      } else {
+        hotspotSsidRow.classList.add("hidden");
+      }
+
+      if (hotspot.ip) {
+        hotspotIpVal.textContent = dict.hotspotIpLabel(hotspot.ip);
+        hotspotIpVal.classList.remove("hidden");
+      } else {
+        hotspotIpVal.classList.add("hidden");
+      }
+
+      const isUsingHotspot = Boolean(hotspot.ip && selectedIfaceIp === hotspot.ip);
+      hotspotUseBtn.disabled = !hotspot.ip;
+      hotspotUseBtn.textContent = isUsingHotspot ? dict.hotspotUsingBtn : dict.hotspotUseBtn;
+      hotspotUseBtn.classList.toggle("btn-secondary", isUsingHotspot);
+
+      if (hotspot.wifi_qr_svg) {
+        hotspotWifiQr.innerHTML = hotspot.wifi_qr_svg;
+        hotspotWifiQrWrap.classList.remove("hidden");
+      } else {
+        hotspotWifiQr.innerHTML = "";
+        hotspotWifiQrWrap.classList.add("hidden");
+      }
+    } else {
+      hotspotAutoExpanded = false;
+      hotspotCard.classList.remove("hotspot-active");
+      hotspotPill.classList.add("hidden");
+      hotspotActiveBox.classList.add("hidden");
+      hotspotWifiQrWrap.classList.add("hidden");
+      hotspotWifiQr.innerHTML = "";
+    }
   }
 
   function renderUsbSection() {
     const dict = t();
     if (!lastUsb) {
       usbQrContainer.textContent = dict.loadingQr;
+      renderHotspotSection();
       return;
     }
 
-    // Network interface selector on Wi-Fi / LAN tab
-    const interfaces = lastUsb.interfaces || [];
-    if (interfaces.length > 1) {
+    // Network interface selector on Wi-Fi / LAN tab (always shown once interfaces load so Refresh is reachable)
+    const interfaces = getMergedInterfaces();
+    if (interfaces.length >= 1) {
       ifaceRow.classList.remove("hidden");
       ifaceSelect.innerHTML = "";
       interfaces.forEach((entry) => {
@@ -407,13 +628,18 @@
         opt.value = entry.ip;
         const tags = [];
         if (entry.is_primary) tags.push(dict.ifacePrimary);
-        if (entry.is_likely_usb) tags.push(dict.ifaceUsb);
+        if (entry.is_likely_hotspot) {
+          tags.push(dict.ifaceHotspot);
+        } else if (entry.is_likely_usb) {
+          tags.push(dict.ifaceUsb);
+        }
         opt.textContent = tags.length > 0 ? `${entry.ip} (${tags.join(", ")})` : entry.ip;
         ifaceSelect.appendChild(opt);
       });
       applySelectedInterface(selectedIfaceIp);
     } else {
       ifaceRow.classList.add("hidden");
+      renderHotspotSection();
     }
 
     // USB localhost QR & URL
@@ -513,11 +739,60 @@
     }
   }
 
+  function formatCodecName(raw) {
+    const upper = String(raw || "").trim().toUpperCase();
+    if (!upper) return "";
+    if (upper === "H264" || upper === "H.264" || upper === "AVC") return "H.264";
+    return upper;
+  }
+
+  function formatTransportCodec(stats, isOnline) {
+    const dict = t();
+    if (!stats || !isOnline) return "—";
+    const ice = String(stats.ice_state || "").toLowerCase();
+    const codec = formatCodecName(stats.codec);
+
+    if (ice === "usb-ios") {
+      return dict.fmtTransportUsbIos;
+    }
+    if (ice === "ws-fallback" || ice === "ws" || codec === "MJPEG") {
+      return dict.fmtTransportAdaptiveWs(codec || "MJPEG");
+    }
+    if (
+      ice === "connected" ||
+      ice === "completed" ||
+      codec === "H.264" ||
+      codec === "VP8" ||
+      codec === "VP9" ||
+      codec === "AV1"
+    ) {
+      return dict.fmtTransportWebrtc(codec);
+    }
+    if (stats.connected) {
+      return dict.fmtTransportWebrtc(codec);
+    }
+    return dict.fmtTransportNegotiating;
+  }
+
+  function computeCamerasSignature(cameras) {
+    if (!cameras || cameras.length === 0) {
+      return `${currentLang}\u0000__empty__`;
+    }
+    return (
+      currentLang +
+      "\u0000" +
+      cameras
+        .map((cam) => `${cam.id || ""}\u0001${cam.label || ""}\u0001${cam.facingMode || ""}`)
+        .join("\u0002")
+    );
+  }
+
   function renderCameraControls(stats) {
     const dict = t();
     const isConnected = Boolean(stats && stats.connected) || phoneConnected;
     const facing = (stats && stats.facing_mode) || "environment";
     const rotation = stats ? Number(stats.rotation ?? 90) : 90;
+    const transportMode = (stats && stats.transport_mode) || "auto";
     const mirror = Boolean(stats && stats.mirror);
     const paused = Boolean(stats && stats.paused);
     const dimmed = Boolean(stats && stats.dimmed);
@@ -531,7 +806,10 @@
     ctrlFlipBtn.textContent = facing === "user" ? dict.camFront : dict.camBack;
 
     ctrlQualitySelect.disabled = !isConnected;
-    if (Array.from(ctrlQualitySelect.options).some((opt) => opt.value === quality)) {
+    if (
+      document.activeElement !== ctrlQualitySelect &&
+      Array.from(ctrlQualitySelect.options).some((opt) => opt.value === quality)
+    ) {
       ctrlQualitySelect.value = quality;
     }
 
@@ -540,34 +818,52 @@
     ctrlDimBtn.classList.toggle("active", dimmed);
     ctrlDimBtn.setAttribute("aria-pressed", String(dimmed));
 
-    ctrlCameraSelect.innerHTML = "";
-    if (cameras.length > 0) {
-      ctrlCameraSelect.disabled = !isConnected;
-      cameras.forEach((cam, idx) => {
+    // Only rebuild camera <option> list when cameras or language actually change,
+    // so 1s stats updates never close the open dropdown mid-selection.
+    const camSig = computeCamerasSignature(cameras);
+    ctrlCameraSelect.disabled = !(isConnected && cameras.length > 0);
+    if (camSig !== lastCamerasSignature) {
+      lastCamerasSignature = camSig;
+      ctrlCameraSelect.innerHTML = "";
+      if (cameras.length > 0) {
+        cameras.forEach((cam, idx) => {
+          const opt = document.createElement("option");
+          opt.value = cam.id;
+          let label = cam.label || `Camera ${idx + 1}`;
+          if (cam.facingMode === "user") {
+            label = `${dict.camLabelFront} — ${label}`;
+          } else if (cam.facingMode === "environment") {
+            label = `${dict.camLabelBack} — ${label}`;
+          }
+          opt.textContent = label;
+          ctrlCameraSelect.appendChild(opt);
+        });
+      } else {
         const opt = document.createElement("option");
-        opt.value = cam.id;
-        let label = cam.label || `Camera ${idx + 1}`;
-        if (cam.facingMode === "user") {
-          label = `${dict.camLabelFront} — ${label}`;
-        } else if (cam.facingMode === "environment") {
-          label = `${dict.camLabelBack} — ${label}`;
-        }
-        opt.textContent = label;
-        if (stats && stats.camera_id && cam.id === stats.camera_id) {
-          opt.selected = true;
-        }
+        opt.value = "";
+        opt.textContent = dict.camAuto;
         ctrlCameraSelect.appendChild(opt);
-      });
-    } else {
-      ctrlCameraSelect.disabled = true;
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = dict.camAuto;
-      ctrlCameraSelect.appendChild(opt);
+      }
+      if (stats && stats.camera_id && cameras.some((c) => c.id === stats.camera_id)) {
+        ctrlCameraSelect.value = stats.camera_id;
+      }
+    } else if (
+      document.activeElement !== ctrlCameraSelect &&
+      stats &&
+      stats.camera_id &&
+      cameras.some((c) => c.id === stats.camera_id)
+    ) {
+      ctrlCameraSelect.value = stats.camera_id;
     }
 
     ctrlRotateButtons.forEach((btn) => {
       const active = Number(btn.getAttribute("data-rot")) === rotation;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+
+    ctrlTransportButtons.forEach((btn) => {
+      const active = btn.getAttribute("data-transport") === transportMode;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
@@ -587,6 +883,8 @@
     if (!stats) {
       connectionPill.textContent = dict.waiting;
       connectionPill.className = "pill pill-idle";
+      statTransport.textContent = "—";
+      statPipeline.textContent = "—";
       renderCameraControls(null);
       return;
     }
@@ -612,6 +910,15 @@
     statRtt.textContent = `${Math.round(stats.rtt_ms || 0)} ms`;
     statFrames.textContent = String(stats.frames_received || 0);
     statTransform.textContent = `${stats.rotation ?? 90}°${stats.mirror ? ` • ${dict.mirrored}` : ""}`;
+    statTransport.textContent = formatTransportCodec(stats, isOnline);
+
+    const procMs = Number(stats.proc_ms || 0);
+    const dropped = Number(stats.frames_dropped || 0);
+    statPipeline.textContent =
+      isOnline || Number(stats.frames_received || 0) > 0 || dropped > 0
+        ? dict.fmtPipeline(procMs.toFixed(1), dropped)
+        : "—";
+
     renderCameraControls(stats);
   }
 
@@ -640,13 +947,22 @@
   }
 
   async function refreshUsbStatus() {
+    wifiRefreshBtn.disabled = true;
+    usbRefreshBtn.disabled = true;
     try {
       const res = await fetch("/api/usb/status");
       if (!res.ok) return;
-      lastUsb = await res.json();
+      const data = await res.json();
+      lastUsb = data;
+      if ("hotspot" in data) {
+        lastHotspot = data.hotspot;
+      }
       renderUsbSection();
     } catch (err) {
       console.error("Failed to refresh USB status", err);
+    } finally {
+      wifiRefreshBtn.disabled = false;
+      usbRefreshBtn.disabled = false;
     }
   }
 
@@ -689,6 +1005,7 @@
       phoneConnected = Boolean(data.phone_connected);
       lastVcam = data.virtual_cam;
       lastUsb = data.usb;
+      lastHotspot = data.hotspot || (data.usb && data.usb.hotspot) || null;
       selectedIfaceIp = data.lan_ip || "";
       lastStats = data.stats;
       applyTranslations();
@@ -697,11 +1014,41 @@
     }
   }
 
+  function scheduleDashboardReconnect() {
+    clearTimeout(dashboardReconnectTimer);
+    const delay = WS_BACKOFF_MS[Math.min(dashboardWsRetry, WS_BACKOFF_MS.length - 1)];
+    dashboardWsRetry = Math.min(dashboardWsRetry + 1, WS_BACKOFF_MS.length - 1);
+    dashboardReconnectTimer = setTimeout(() => {
+      dashboardReconnectTimer = null;
+      connectDashboardWs();
+    }, delay);
+  }
+
   function connectDashboardWs() {
+    clearTimeout(dashboardReconnectTimer);
+    dashboardReconnectTimer = null;
+    if (
+      dashboardWs &&
+      (dashboardWs.readyState === WebSocket.OPEN || dashboardWs.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+    const gen = ++dashboardWsGen;
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${location.host}/ws/dashboard`);
+    let ws;
+    try {
+      ws = new WebSocket(`${proto}//${location.host}/ws/dashboard`);
+    } catch (_err) {
+      scheduleDashboardReconnect();
+      return;
+    }
     dashboardWs = ws;
+    ws.onopen = () => {
+      if (gen !== dashboardWsGen) return;
+      dashboardWsRetry = 0;
+    };
     ws.onmessage = (event) => {
+      if (gen !== dashboardWsGen) return;
       try {
         const msg = JSON.parse(event.data);
         if (msg.type === "stats") {
@@ -727,11 +1074,32 @@
         console.error(e);
       }
     };
+    ws.onerror = () => {
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+        try {
+          ws.close();
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+    };
     ws.onclose = () => {
       if (dashboardWs === ws) dashboardWs = null;
-      setTimeout(connectDashboardWs, 2000);
+      if (gen !== dashboardWsGen) return;
+      scheduleDashboardReconnect();
     };
   }
+
+  function recoverDashboardWs() {
+    if (document.visibilityState === "hidden") return;
+    if (!dashboardWs || dashboardWs.readyState === WebSocket.CLOSED || dashboardWs.readyState === WebSocket.CLOSING) {
+      dashboardWsRetry = 0;
+      connectDashboardWs();
+    }
+  }
+
+  document.addEventListener("visibilitychange", recoverDashboardWs);
+  window.addEventListener("online", recoverDashboardWs);
 
   langToggleBtn.addEventListener("click", () => {
     currentLang = currentLang === "en" ? "zh-Hant" : "en";
@@ -743,6 +1111,15 @@
   copyAdbBtn.addEventListener("click", () => copyText(adbCmdInput.value, copyAdbBtn));
   copyUsbUrlBtn.addEventListener("click", () => copyText(usbPhoneUrlInput.value, copyUsbUrlBtn));
   ifaceSelect.addEventListener("change", () => applySelectedInterface(ifaceSelect.value));
+  wifiRefreshBtn.addEventListener("click", refreshUsbStatus);
+  hotspotUseBtn.addEventListener("click", () => {
+    const hotspot = getEffectiveHotspot();
+    if (!hotspot.ip) return;
+    applySelectedInterface(hotspot.ip);
+  });
+  iosTryWifiBtn.addEventListener("click", () => {
+    selectTab(tabs[0], true);
+  });
   adbEnableBtn.addEventListener("click", enableAdbReverse);
   usbRefreshBtn.addEventListener("click", refreshUsbStatus);
 
@@ -765,6 +1142,14 @@
     btn.addEventListener("click", () => {
       const rotation = Number(btn.getAttribute("data-rot"));
       sendControl({ action: "set_transform", rotation });
+    });
+  });
+
+  ctrlTransportButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-transport");
+      if (!mode) return;
+      sendControl({ action: "set_transport", mode });
     });
   });
 

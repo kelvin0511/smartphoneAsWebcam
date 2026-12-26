@@ -17,11 +17,13 @@ from phonecam.network import (
     SessionAuth,
     build_phone_url,
     build_usb_localhost_url,
+    build_wifi_qr_payload,
     find_adb_executable,
     generate_qr_svg,
     get_adb_devices,
     get_lan_ip,
     get_local_ipv4_addresses,
+    get_windows_hotspot_info,
     setup_adb_reverse,
 )
 from phonecam.ios_link import IosChannel, IosUsbLink
@@ -38,6 +40,7 @@ ALLOWED_CONTROL_ACTIONS = {
     "set_camera",
     "set_quality",
     "set_dim",
+    "set_transport",
     "request_state",
 }
 
@@ -67,6 +70,7 @@ class AppState:
         self.receiver = WebRTCReceiver(
             virtual_cam=self.virtual_cam,
             on_stats_update=self.schedule_dashboard_broadcast,
+            lan_ip=lan_ip,
         )
         self._loop: asyncio.AbstractEventLoop | None = None
         self.ios_link = IosUsbLink(
@@ -109,11 +113,13 @@ class AppState:
                 rotation=msg.get("rotation"),
                 mirror=msg.get("mirror"),
                 paused=msg.get("paused"),
+                transport_mode=msg.get("transportMode"),
             )
         elif msg_type == "stats":
             self.receiver.update_phone_stats(
                 bitrate_kbps=msg.get("bitrateKbps", 0.0),
                 rtt_ms=msg.get("rttMs", 0.0),
+                codec=msg.get("codec"),
             )
 
     def get_interfaces_payload(self) -> list[dict[str, Any]]:
@@ -130,11 +136,52 @@ class AppState:
             )
         return payload
 
+    def get_hotspot_payload(
+        self,
+        interfaces: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Build the Direct Wi-Fi / Windows Mobile Hotspot status payload."""
+        iface_list = interfaces if interfaces is not None else self.get_interfaces_payload()
+        win_info = get_windows_hotspot_info()
+        hotspot_entry = next((i for i in iface_list if i.get("is_likely_hotspot")), None)
+
+        hotspot_ip: str | None = None
+        phone_url: str | None = None
+        qr_svg: str | None = None
+
+        if hotspot_entry is not None:
+            hotspot_ip = hotspot_entry["ip"]
+            phone_url = hotspot_entry["phone_url"]
+            qr_svg = hotspot_entry["qr_svg"]
+        elif win_info.get("active"):
+            hotspot_ip = "192.168.137.1"
+            phone_url = build_phone_url(hotspot_ip, self.config.port, self.auth.token)
+            qr_svg = generate_qr_svg(phone_url)
+
+        active = bool(win_info.get("active") or hotspot_ip is not None)
+        ssid = win_info.get("ssid")
+        passphrase = win_info.get("passphrase")
+        wifi_qr_svg = (
+            generate_qr_svg(build_wifi_qr_payload(ssid, passphrase)) if ssid else None
+        )
+
+        return {
+            "supported": bool(win_info.get("supported", False)),
+            "active": active,
+            "ip": hotspot_ip,
+            "phone_url": phone_url,
+            "qr_svg": qr_svg,
+            "ssid": ssid,
+            "passphrase": passphrase,
+            "wifi_qr_svg": wifi_qr_svg,
+        }
+
     def get_usb_status_payload(self) -> dict[str, Any]:
         adb_path = find_adb_executable()
         adb_devices = get_adb_devices(adb_path) if adb_path else []
         interfaces = self.get_interfaces_payload()
         usb_interfaces = [i for i in interfaces if i.get("is_likely_usb")]
+        hotspot = self.get_hotspot_payload(interfaces=interfaces)
         return {
             "usb_phone_url": self.usb_phone_url,
             "usb_qr_svg": self.usb_qr_svg,
@@ -145,12 +192,29 @@ class AppState:
             "adb_reverse_serial": self.adb_reverse_serial,
             "interfaces": interfaces,
             "usb_interfaces": usb_interfaces,
+            "hotspot": hotspot,
             "ios": self.ios_link.status(),
         }
 
-    def schedule_dashboard_broadcast(self, stats: dict[str, Any]) -> None:
+    def _create_broadcast_task(self, stats: dict[str, Any]) -> None:
         if self._loop and self._loop.is_running() and self.dashboard_clients:
             self._loop.create_task(self.broadcast_dashboard(stats))
+
+    def schedule_dashboard_broadcast(self, stats: dict[str, Any]) -> None:
+        loop = self._loop
+        if not loop or not loop.is_running() or not self.dashboard_clients:
+            return
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if running is loop:
+            loop.create_task(self.broadcast_dashboard(stats))
+        else:
+            try:
+                loop.call_soon_threadsafe(self._create_broadcast_task, stats)
+            except RuntimeError:
+                pass
 
     async def broadcast_dashboard(self, stats: dict[str, Any]) -> None:
         payload = json.dumps(
@@ -211,6 +275,17 @@ class AppState:
             dimmed = bool(payload.get("dimmed", False))
             outbound["dimmed"] = dimmed
             self.receiver.update_phone_state(dimmed=dimmed)
+        elif action == "set_transport":
+            mode = str(payload.get("mode", "")).strip().lower()
+            if mode not in ("auto", "webrtc", "ws"):
+                return {
+                    "ok": False,
+                    "error": "invalid_transport_mode",
+                    "delivered": False,
+                    "stats": self.receiver.stats.to_dict(),
+                }
+            outbound["mode"] = mode
+            self.receiver.update_phone_state(transport_mode=mode)
 
         delivered = False
         if self.phone_ws is not None:
@@ -255,6 +330,7 @@ def create_app(
             except asyncio.CancelledError:
                 pass
         await state.receiver.close_peer()
+        state.receiver.shutdown()
         state.virtual_cam.close()
 
     app = FastAPI(title="PhoneCam", lifespan=lifespan)
@@ -274,6 +350,7 @@ def create_app(
 
     @app.get("/api/info")
     def api_info() -> JSONResponse:
+        usb_payload = state.get_usb_status_payload()
         return JSONResponse(
             {
                 "lan_ip": state.lan_ip,
@@ -282,7 +359,8 @@ def create_app(
                 "pin": state.auth.pin,
                 "qr_svg": state.qr_svg,
                 "phone_connected": state.phone_ws is not None,
-                "usb": state.get_usb_status_payload(),
+                "usb": usb_payload,
+                "hotspot": usb_payload["hotspot"],
                 "virtual_cam": {
                     "device_name": state.virtual_cam.device_name,
                     "is_ready": state.virtual_cam.is_ready,
@@ -367,44 +445,142 @@ def create_app(
             return
 
         await websocket.accept()
+
+        prev_ws = state.phone_ws
         state.phone_ws = websocket
+        if prev_ws is not None and prev_ws is not websocket and not isinstance(prev_ws, IosChannel):
+            try:
+                await prev_ws.close(code=4000, reason="Superseded by newer phone connection")
+            except Exception:
+                pass
+            if state.receiver.has_active_peer:
+                await state.receiver.close_peer(reset_stats=True)
+
         state.schedule_dashboard_broadcast(state.receiver.stats.to_dict())
         logger.info("Phone signaling WebSocket connected")
+
+        client_ip = websocket.client.host if websocket.client else None
+        loop = asyncio.get_running_loop()
+        bg_tasks: set[asyncio.Task[Any]] = set()
+        ws_ack_enabled = False
+        frame_seq = 0
+
+        def _track(coro: Any) -> None:
+            task = asyncio.create_task(coro)
+            bg_tasks.add(task)
+            task.add_done_callback(bg_tasks.discard)
+
+        def _schedule_frame_ack(seq: int, proc_ms: float, dropped: bool) -> None:
+            if state.phone_ws is not websocket:
+                return
+            ack_payload = json.dumps(
+                {
+                    "type": "frame_ack",
+                    "seq": seq,
+                    "procMs": round(float(proc_ms), 1),
+                    "dropped": bool(dropped),
+                }
+            )
+
+            async def _send_ack() -> None:
+                if state.phone_ws is not websocket:
+                    return
+                try:
+                    await websocket.send_text(ack_payload)
+                except Exception:
+                    pass
+
+            def _dispatch_ack() -> None:
+                if state.phone_ws is not websocket:
+                    return
+                _track(_send_ack())
+
+            try:
+                loop.call_soon_threadsafe(_dispatch_ack)
+            except RuntimeError:
+                pass
+
         try:
             while True:
                 ws_msg = await websocket.receive()
                 if ws_msg.get("type") == "websocket.disconnect":
                     break
+                if state.phone_ws is not websocket:
+                    continue
 
                 if ws_msg.get("bytes") is not None:
-                    state.receiver.handle_ws_jpeg_frame(ws_msg["bytes"])
+                    if state.receiver.has_active_peer:
+                        await state.receiver.close_peer(reset_stats=False)
+                    if ws_ack_enabled:
+                        frame_seq += 1
+                        seq = frame_seq
+                        state.receiver.submit_ws_jpeg(
+                            ws_msg["bytes"],
+                            on_complete=lambda proc_ms=0.0, dropped=False, _s=seq: _schedule_frame_ack(
+                                _s, proc_ms, dropped
+                            ),
+                        )
+                    else:
+                        state.receiver.submit_ws_jpeg(ws_msg["bytes"])
                     continue
 
                 raw = ws_msg.get("text")
                 if not raw:
                     continue
-                msg = json.loads(raw)
+                try:
+                    msg = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
                 msg_type = msg.get("type")
 
                 if msg_type == "offer":
                     answer = await state.receiver.handle_offer(
                         sdp=msg["sdp"],
                         sdp_type=msg.get("sdpType", "offer"),
+                        client_ip=client_ip,
                     )
                     await websocket.send_text(
                         json.dumps({"type": "answer", "sdp": answer["sdp"], "sdpType": answer["type"]})
                     )
                 elif msg_type == "ice":
-                    await state.receiver.handle_ice_candidate(msg.get("candidate"))
+                    _track(
+                        state.receiver.handle_ice_candidate(
+                            msg.get("candidate"),
+                            client_ip=client_ip,
+                        )
+                    )
+                elif msg_type == "ws_config":
+                    ws_ack_enabled = bool(msg.get("ack", False))
+                    await state.receiver.close_peer(reset_stats=False)
+                    await websocket.send_text(
+                        json.dumps(
+                            {
+                                "type": "ws_config_ack",
+                                "vcamWidth": state.virtual_cam.width,
+                                "vcamHeight": state.virtual_cam.height,
+                                "vcamFps": state.virtual_cam.fps,
+                            }
+                        )
+                    )
                 elif msg_type in ("transform", "state", "stats"):
                     state.handle_phone_message(msg_type, msg)
                 elif msg_type == "ping":
-                    await websocket.send_text(json.dumps({"type": "pong"}))
+                    if not ws_ack_enabled:
+                        await asyncio.to_thread(state.receiver.wait_idle, 0.5)
+                    pong: dict[str, Any] = {"type": "pong"}
+                    if "ts" in msg and msg["ts"] is not None:
+                        pong["ts"] = msg["ts"]
+                    await websocket.send_text(json.dumps(pong))
         except WebSocketDisconnect:
             logger.info("Phone signaling WebSocket disconnected")
         except Exception as exc:
             logger.warning("Signaling error: %s", exc)
         finally:
+            for task in list(bg_tasks):
+                if not task.done():
+                    task.cancel()
+            if bg_tasks:
+                await asyncio.gather(*list(bg_tasks), return_exceptions=True)
             if state.phone_ws is websocket:
                 state.phone_ws = None
                 await state.receiver.close_peer()

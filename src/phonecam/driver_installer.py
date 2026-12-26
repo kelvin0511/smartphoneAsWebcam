@@ -77,6 +77,69 @@ def _regsvr_args(dll: Path, name: str) -> str:
     return f'/s "{dll}" "/i:UnityCaptureName={name}"'
 
 
+FIREWALL_REMOTE_IP = "localsubnet,192.168.137.0/24"
+
+
+def _sanitize_cmd_exe_path(exe: str) -> str | None:
+    """Validate and batch-escape an executable path for a double-quoted .cmd argument."""
+    if not exe or not exe.isascii():
+        return None
+    if '"' in exe or "\r" in exe or "\n" in exe or any(ord(ch) < 32 for ch in exe):
+        return None
+    return exe.replace("%", "%%")
+
+
+def _build_firewall_commands(
+    port: int = 8443,
+    executable: str = "",
+    is_frozen: bool = False,
+) -> list[str]:
+    """Build idempotent best-effort netsh commands allowing PhoneCam inbound TCP/UDP."""
+    remote = f"remoteip={FIREWALL_REMOTE_IP}"
+    cmds = [
+        'netsh advfirewall firewall delete rule name="PhoneCam HTTPS TCP" >nul 2>&1',
+        f'netsh advfirewall firewall add rule name="PhoneCam HTTPS TCP" dir=in action=allow protocol=TCP localport={int(port)} {remote} profile=private,public >nul 2>&1',
+    ]
+    safe_exe = _sanitize_cmd_exe_path(executable)
+    if safe_exe:
+        if is_frozen:
+            cmds.extend(
+                [
+                    'netsh advfirewall firewall delete rule name="PhoneCam App TCP" >nul 2>&1',
+                    f'netsh advfirewall firewall add rule name="PhoneCam App TCP" dir=in action=allow protocol=TCP program="{safe_exe}" {remote} profile=private,public >nul 2>&1',
+                    'netsh advfirewall firewall delete rule name="PhoneCam App UDP" >nul 2>&1',
+                    f'netsh advfirewall firewall add rule name="PhoneCam App UDP" dir=in action=allow protocol=UDP program="{safe_exe}" {remote} profile=private,public >nul 2>&1',
+                ]
+            )
+        else:
+            cmds.extend(
+                [
+                    'netsh advfirewall firewall delete rule name="PhoneCam WebRTC UDP" >nul 2>&1',
+                    f'netsh advfirewall firewall add rule name="PhoneCam WebRTC UDP" dir=in action=allow protocol=UDP program="{safe_exe}" {remote} profile=private,public >nul 2>&1',
+                ]
+            )
+    return cmds
+
+
+def _firewall_commands(port: int = 8443) -> list[str]:
+    """Return idempotent best-effort netsh commands allowing PhoneCam inbound TCP/UDP."""
+    return _build_firewall_commands(
+        port=port,
+        executable=sys.executable or "",
+        is_frozen=bool(getattr(sys, "frozen", False)),
+    )
+
+
+def _firewall_uninstall_commands() -> list[str]:
+    """Return best-effort netsh commands to remove PhoneCam firewall rules on uninstall."""
+    return [
+        'netsh advfirewall firewall delete rule name="PhoneCam HTTPS TCP" >nul 2>&1',
+        'netsh advfirewall firewall delete rule name="PhoneCam App TCP" >nul 2>&1',
+        'netsh advfirewall firewall delete rule name="PhoneCam App UDP" >nul 2>&1',
+        'netsh advfirewall firewall delete rule name="PhoneCam WebRTC UDP" >nul 2>&1',
+    ]
+
+
 def install(name: str = DEVICE_NAME) -> bool:
     """Copy and register the bundled filter (triggers one UAC prompt). Returns success."""
     if sys.platform != "win32":
@@ -95,12 +158,16 @@ def install(name: str = DEVICE_NAME) -> bool:
         return False
 
     script = dest / "install.cmd"
-    script.write_text(
-        "@echo off\r\n"
-        f'%SystemRoot%\\SysWOW64\\regsvr32.exe {_regsvr_args(dest / DLL_NAMES[0], name)}\r\n'
-        f'%SystemRoot%\\System32\\regsvr32.exe {_regsvr_args(dest / DLL_NAMES[1], name)}\r\n',
-        encoding="ascii",
-    )
+    lines = [
+        "@echo off",
+        f'%SystemRoot%\\SysWOW64\\regsvr32.exe {_regsvr_args(dest / DLL_NAMES[0], name)}',
+        f'%SystemRoot%\\System32\\regsvr32.exe {_regsvr_args(dest / DLL_NAMES[1], name)}',
+    ]
+    try:
+        lines.extend(_firewall_commands())
+    except Exception:  # pragma: no cover - defensive best-effort
+        logger.debug("Skipping firewall command generation", exc_info=True)
+    script.write_text("\r\n".join(lines) + "\r\n", encoding="ascii", errors="ignore")
     try:
         import ctypes
 
@@ -139,12 +206,13 @@ def uninstall() -> None:
     script = dest / "uninstall.cmd"
     if not (dest / DLL_NAMES[0]).is_file():
         return
-    script.write_text(
-        "@echo off\r\n"
-        f'%SystemRoot%\\SysWOW64\\regsvr32.exe /s /u "{dest / DLL_NAMES[0]}"\r\n'
-        f'%SystemRoot%\\System32\\regsvr32.exe /s /u "{dest / DLL_NAMES[1]}"\r\n',
-        encoding="ascii",
-    )
+    lines = [
+        "@echo off",
+        f'%SystemRoot%\\SysWOW64\\regsvr32.exe /s /u "{dest / DLL_NAMES[0]}"',
+        f'%SystemRoot%\\System32\\regsvr32.exe /s /u "{dest / DLL_NAMES[1]}"',
+        *_firewall_uninstall_commands(),
+    ]
+    script.write_text("\r\n".join(lines) + "\r\n", encoding="ascii", errors="ignore")
     import ctypes
 
     ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f'/c "{script}"', None, 0)  # type: ignore[attr-defined]

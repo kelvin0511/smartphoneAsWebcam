@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import functools
-
 import io
+import json
 import os
 import secrets
 import shutil
 import socket
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -20,12 +22,16 @@ import qrcode.image.svg
 
 
 def _is_likely_usb_ip(ip: str) -> bool:
-    """Heuristic for USB tethering / hotspot subnet addresses."""
+    """Heuristic for USB tethering subnet addresses."""
     return (
         ip.startswith("172.20.10.")  # iPhone USB Personal Hotspot
         or ip.startswith("192.168.42.")  # Android USB Tethering (RNDIS)
-        or ip.startswith("192.168.137.")  # Windows ICS / USB link
     )
+
+
+def _is_likely_hotspot_ip(ip: str) -> bool:
+    """Heuristic for Windows Mobile Hotspot / Direct Wi-Fi ICS subnet."""
+    return ip.startswith("192.168.137.")
 
 
 def get_lan_ip() -> str:
@@ -53,7 +59,7 @@ def get_lan_ip() -> str:
 
 
 def get_local_ipv4_addresses(primary_ip: str | None = None) -> list[dict[str, Any]]:
-    """Return all detected non-loopback local IPv4 addresses with USB heuristic hints."""
+    """Return all detected non-loopback local IPv4 addresses with USB/hotspot hints."""
     seen: list[str] = []
 
     def _add(ip: str) -> None:
@@ -72,7 +78,13 @@ def get_local_ipv4_addresses(primary_ip: str | None = None) -> list[dict[str, An
     except OSError:
         pass
 
-    for target in ("172.20.10.1", "192.168.42.129", "192.168.255.255", "10.255.255.255"):
+    for target in (
+        "172.20.10.1",
+        "192.168.42.129",
+        "192.168.137.2",
+        "192.168.255.255",
+        "10.255.255.255",
+    ):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             sock.connect((target, 1))
@@ -85,16 +97,169 @@ def get_local_ipv4_addresses(primary_ip: str | None = None) -> list[dict[str, An
     results: list[dict[str, Any]] = []
     for ip in seen:
         is_usb = _is_likely_usb_ip(ip)
+        is_hotspot = _is_likely_hotspot_ip(ip)
+        if is_hotspot:
+            label = f"{ip} (Direct Wi-Fi / Hotspot)"
+        elif is_usb:
+            label = f"{ip} (USB)"
+        else:
+            label = ip
         results.append(
             {
                 "ip": ip,
                 "is_primary": ip == primary_ip,
                 "is_likely_usb": is_usb,
-                "label": f"{ip} (USB)" if is_usb else ip,
+                "is_likely_hotspot": is_hotspot,
+                "label": label,
             }
         )
 
     return results
+
+
+def _escape_wifi_qr_field(value: str) -> str:
+    """Escape special characters per ZXing / iOS Wi-Fi QR payload syntax."""
+    for ch in ("\\", ";", ",", ":", '"'):
+        value = value.replace(ch, f"\\{ch}")
+    return value
+
+
+def build_wifi_qr_payload(
+    ssid: str,
+    passphrase: str | None = None,
+    auth: str = "WPA",
+) -> str:
+    """Build a standard ``WIFI:`` QR payload string for one-tap phone Wi-Fi joining."""
+    escaped_ssid = _escape_wifi_qr_field(ssid)
+    if not passphrase:
+        return f"WIFI:T:nopass;S:{escaped_ssid};;"
+    escaped_pass = _escape_wifi_qr_field(passphrase)
+    return f"WIFI:T:{auth};S:{escaped_ssid};P:{escaped_pass};;"
+
+
+_WINDOWS_HOTSPOT_PS_SCRIPT = (
+    "$ErrorActionPreference='Stop';"
+    "Add-Type -AssemblyName System.Runtime.WindowsRuntime | Out-Null;"
+    "[Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime] | Out-Null;"
+    "[Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager,Windows.Networking.NetworkOperators,ContentType=WindowsRuntime] | Out-Null;"
+    "$p=[Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile();"
+    "if($null -eq $p){'{\"supported\":true,\"active\":false,\"ssid\":null,\"passphrase\":null}';exit 0};"
+    "$m=[Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($p);"
+    "$c=$m.GetCurrentAccessPointConfiguration();"
+    "$a=($m.TetheringOperationalState.ToString() -eq 'On');"
+    "@{supported=$true;active=$a;ssid=$c.Ssid;passphrase=$c.Passphrase} | ConvertTo-Json -Compress"
+)
+
+_HOTSPOT_CACHE_TTL = 5.0
+_hotspot_lock = threading.Lock()
+_hotspot_cache: dict[str, Any] | None = None
+_hotspot_cache_ts: float = 0.0
+_hotspot_refreshing: bool = False
+
+
+def _reset_hotspot_cache() -> None:
+    """Reset the cached Windows Mobile Hotspot state (used by tests)."""
+    global _hotspot_cache, _hotspot_cache_ts, _hotspot_refreshing
+    with _hotspot_lock:
+        _hotspot_cache = None
+        _hotspot_cache_ts = 0.0
+        _hotspot_refreshing = False
+
+
+def _parse_windows_hotspot_json(stdout: str) -> dict[str, Any]:
+    """Parse JSON returned by the Windows WinRT Mobile Hotspot query."""
+    default = {"supported": True, "active": False, "ssid": None, "passphrase": None}
+    text = (stdout or "").strip()
+    if not text:
+        return default
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return default
+    if not isinstance(data, dict):
+        return default
+    ssid = data.get("ssid")
+    passphrase = data.get("passphrase")
+    return {
+        "supported": bool(data.get("supported", True)),
+        "active": bool(data.get("active", False)),
+        "ssid": str(ssid) if ssid else None,
+        "passphrase": str(passphrase) if passphrase else None,
+    }
+
+
+def _query_windows_hotspot_sync() -> dict[str, Any]:
+    """Query Windows Mobile Hotspot state via PowerShell/WinRT without requiring admin."""
+    default = {"supported": True, "active": False, "ssid": None, "passphrase": None}
+    try:
+        ps_exe = shutil.which("powershell") or shutil.which("pwsh") or "powershell"
+    except Exception:
+        ps_exe = "powershell"
+    try:
+        proc = subprocess.run(
+            [ps_exe, "-NoProfile", "-NonInteractive", "-Command", _WINDOWS_HOTSPOT_PS_SCRIPT],
+            capture_output=True,
+            text=True,
+            timeout=2.5,
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.SubprocessError):
+        return default
+    if proc.returncode != 0:
+        return default
+    return _parse_windows_hotspot_json(proc.stdout)
+
+
+def _refresh_windows_hotspot_bg() -> None:
+    global _hotspot_cache, _hotspot_cache_ts, _hotspot_refreshing
+    try:
+        result = _query_windows_hotspot_sync()
+    except Exception:
+        result = {"supported": True, "active": False, "ssid": None, "passphrase": None}
+    with _hotspot_lock:
+        _hotspot_cache = result
+        _hotspot_cache_ts = time.monotonic()
+        _hotspot_refreshing = False
+
+
+def get_windows_hotspot_info(force: bool = False) -> dict[str, Any]:
+    """Return cached Windows Mobile Hotspot status/credentials without blocking HTTP handlers.
+
+    On non-Windows platforms returns ``supported=False`` immediately. On Windows, refreshes
+    asynchronously in a daemon thread when the cache is cold or stale unless ``force=True``.
+    """
+    global _hotspot_cache, _hotspot_cache_ts, _hotspot_refreshing
+    if sys.platform != "win32":
+        return {"supported": False, "active": False, "ssid": None, "passphrase": None}
+
+    if force:
+        result = _query_windows_hotspot_sync()
+        with _hotspot_lock:
+            _hotspot_cache = result
+            _hotspot_cache_ts = time.monotonic()
+            _hotspot_refreshing = False
+        return dict(result)
+
+    now = time.monotonic()
+    should_spawn = False
+    with _hotspot_lock:
+        cached = dict(_hotspot_cache) if _hotspot_cache is not None else None
+        stale = cached is None or (now - _hotspot_cache_ts) >= _HOTSPOT_CACHE_TTL
+        if stale and not _hotspot_refreshing:
+            _hotspot_refreshing = True
+            should_spawn = True
+
+    if should_spawn:
+        threading.Thread(
+            target=_refresh_windows_hotspot_bg,
+            name="phonecam-hotspot-probe",
+            daemon=True,
+        ).start()
+
+    if cached is not None:
+        return cached
+    return {"supported": True, "active": False, "ssid": None, "passphrase": None}
 
 
 @dataclass

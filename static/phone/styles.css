@@ -20,10 +20,12 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .hidden {
@@ -36,7 +38,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding:
+    max(20px, env(safe-area-inset-top, 0px))
+    max(20px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px))
+    max(20px, env(safe-area-inset-left, 0px));
 }
 
 .pin-card {
@@ -74,6 +80,7 @@ body {
 .primary-btn {
   width: 100%;
   padding: 12px;
+  min-height: 44px;
   border: none;
   border-radius: 10px;
   background: var(--accent);
@@ -98,6 +105,7 @@ body {
 .video-stage {
   position: relative;
   flex: 1;
+  min-height: 0;
   background: #000;
   overflow: hidden;
   display: flex;
@@ -114,9 +122,9 @@ body {
 
 .top-hud {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  left: 12px;
-  right: 12px;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -139,6 +147,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .hud-lang-btn {
@@ -148,25 +157,38 @@ body {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 5px 10px;
+  min-height: 32px;
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .status-badge,
 .stats-hud {
   background: rgba(0, 0, 0, 0.62);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.78rem;
+  padding: 6px 11px;
+  font-size: 0.76rem;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.stats-hud {
+  font-variant-numeric: tabular-nums;
 }
 
 .status-badge.live {
   border-color: rgba(34, 197, 94, 0.5);
   color: #86efac;
+}
+
+.status-badge.warn {
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #fde047;
 }
 
 .status-badge.error {
@@ -218,7 +240,9 @@ body {
   bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.78);
+  max-width: calc(100% - 24px);
+  text-align: center;
+  background: rgba(0, 0, 0, 0.82);
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 6px 14px;
@@ -228,15 +252,69 @@ body {
 .controls-bar {
   background: var(--panel);
   border-top: 1px solid var(--border);
-  padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  padding:
+    10px
+    max(12px, env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+.transport-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.transport-label {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.transport-segment {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 0.85fr 1fr 1.25fr;
+  gap: 4px;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.seg-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 7px;
+  padding: 6px 4px;
+  min-height: 36px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (pointer: coarse) {
+  .seg-btn {
+    min-height: 40px;
+  }
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
 .control-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -260,6 +338,7 @@ select {
 }
 
 .ctrl-btn:focus-visible,
+.seg-btn:focus-visible,
 select:focus-visible,
 .hud-lang-btn:focus-visible,
 .primary-btn:focus-visible {
@@ -285,6 +364,11 @@ select:focus-visible,
   display: flex;
   align-items: center;
   justify-content: center;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
 }
 
 .dim-info {
